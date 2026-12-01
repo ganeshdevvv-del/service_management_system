@@ -1,7 +1,6 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+require __DIR__.'/auth.php'; // redirect to auth router 
 
-Route::get('/', function () {
-    return view('welcome');
-});
+
+

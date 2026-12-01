@@ -1,0 +1,37 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('users', function (Blueprint $table) {
+            $table->id();
+
+            $table->unsignedBigInteger('role_id');
+
+            $table->string('name', 150);
+            $table->string('email', 150)->unique();
+            $table->string('password');
+            $table->string('phone', 20)->nullable();
+            $table->text('address')->nullable();
+            $table->string('gender', 20)->nullable();
+
+            // 1 = Active, 2 = Inactive, 3 = Deleted
+            $table->tinyInteger('status')->default(1);
+
+            $table->string('profile', 100)->nullable();
+
+            $table->timestamps();
+            $table->softDeletes();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('users');
+    }
+};
