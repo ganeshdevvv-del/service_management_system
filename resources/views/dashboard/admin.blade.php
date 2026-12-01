@@ -8,7 +8,7 @@
         ['name' => 'Customers', 'route' => 'admin.customers', 'icon' => '♧'],
         
     ];
-@endphp
+@endphp 
 
 <x-layout title="Admin Dashboard" :sidebar-links="$sidebarLinks">
 
@@ -16,5 +16,6 @@
         <h2 class="text-2xl font-semibold text-gray-800">Admin Dashboard</h2>
         <p class="mt-2 text-gray-600">Welcome to the admin dashboard.</p>
     </section>
+
     
 </x-layout>
