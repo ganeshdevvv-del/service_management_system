@@ -5,6 +5,7 @@
     ];
 @endphp
 
+
 <x-layout title="Edit User" :sidebar-links="$sidebarLinks">
     <section class="mx-auto max-w-3xl rounded-xl bg-white p-6 shadow-sm">
         <h2 class="mb-6 text-2xl font-semibold">Edit user</h2>

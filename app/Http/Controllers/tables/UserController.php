@@ -14,7 +14,7 @@ class UserController
     public function index(): View
     {
         return view('users.index', [
-            'users' => User::with('role')->latest()->paginate(15),
+            'users' => User::with('role')->latest()->get(),
         ]);
     }
 
