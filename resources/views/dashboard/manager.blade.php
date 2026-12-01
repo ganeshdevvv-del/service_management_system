@@ -1,14 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manager Dashboard</title>
-</head>
-<body>
-    <main>
-        <h1>Manager Dashboard</h1>
-        <p>Welcome to the manager dashboard.</p>
-    </main>
-</body>
-</html>
+@php
+    $sidebarLinks = [
+        ['name' => 'Dashboard', 'route' => 'manager.dashboard', 'icon' => '▦', 'section' => 'Main Menu'],
+    ];
+@endphp
+
+<x-layout title="Manager Dashboard" :sidebar-links="$sidebarLinks">
+    <section class="rounded-xl bg-white p-6 shadow-sm">
+        <h2 class="text-2xl font-semibold text-gray-800">Manager Dashboard</h2>
+        <p class="mt-2 text-gray-600">Welcome to the manager dashboard.</p>
+    </section>
+</x-layout>
