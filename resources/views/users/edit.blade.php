@@ -1,0 +1,17 @@
+@php
+    $sidebarLinks = [
+        ['name' => 'Dashboard', 'route' => 'admin.dashboard', 'icon' => '▦', 'section' => 'Main Menu'],
+        ['name' => 'Users', 'route' => 'admin.users.index', 'icon' => '♙', 'section' => 'Management'],
+    ];
+@endphp
+
+<x-layout title="Edit User" :sidebar-links="$sidebarLinks">
+    <section class="mx-auto max-w-3xl rounded-xl bg-white p-6 shadow-sm">
+        <h2 class="mb-6 text-2xl font-semibold">Edit user</h2>
+        <form method="POST" action="{{ route('admin.users.update', $user) }}">
+            @csrf
+            @method('PUT')
+            @include('users.form', ['submitLabel' => 'Save changes'])
+        </form>
+    </section>
+</x-layout>
