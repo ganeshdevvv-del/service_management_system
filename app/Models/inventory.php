@@ -8,5 +8,5 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['product_id', 'quantity'])]
 class inventory extends Model
 {
-    //
+    protected $table = 'inventory';
 }

@@ -6,7 +6,6 @@
         ['name' => 'Employees', 'route' => 'admin.employees', 'icon' => '♙'],
         ['name' => 'Suppliers', 'route' => 'admin.suppliers', 'icon' => '♧'],
         ['name' => 'Customers', 'route' => 'admin.customers', 'icon' => '♧'],
-        
     ];
 @endphp 
 
@@ -17,5 +16,4 @@
         <p class="mt-2 text-gray-600">Welcome to the admin dashboard.</p>
     </section>
 
-    
 </x-layout>

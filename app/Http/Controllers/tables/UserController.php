@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers\tables;
 
+use App\Mail\WelcomeEmail;
 use App\Models\roles;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class UserController
@@ -14,7 +18,7 @@ class UserController
     public function index(): View
     {
         return view('users.index', [
-            'users' => User::with('role')->latest()->get(),
+            'users' => User::with('role')->latest()->paginate(10),
         ]);
     }
 
@@ -36,10 +40,24 @@ class UserController
             'address' => ['nullable', 'string'],
             'gender' => ['nullable', 'string', 'max:20'],
             'status' => ['required', 'integer', 'in:1,2'],
-            'profile' => ['nullable', 'string', 'max:100'],
+            'profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
-        User::create($validated);
+        if ($request->hasFile('profile')) {
+            $profilePath = $request->file('profile')->storePublicly('images/users', 'public');
+
+            if ($profilePath === false) {
+                return back()->withErrors(['profile' => 'The profile image could not be saved.'])->withInput();
+            }
+
+            $validated['profile'] = $profilePath;
+        } else {
+            unset($validated['profile']);
+        }
+
+        $user = User::create($validated);
+
+        Mail::to($user->email)->send(new WelcomeEmail($user));
 
         return redirect()->route('admin.users.index')->with('success', 'User created successfully.');
     }
@@ -70,21 +88,52 @@ class UserController
             'address' => ['nullable', 'string'],
             'gender' => ['nullable', 'string', 'max:20'],
             'status' => ['required', 'integer', 'in:1,2'],
-            'profile' => ['nullable', 'string', 'max:100'],
+            'profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
+
+        unset($validated['profile']);
 
         if (blank($validated['password'] ?? null)) {
             unset($validated['password']);
         }
 
+        if ($request->hasFile('profile')) {
+            $profilePath = $request->file('profile')->storePublicly('images/users', 'public');
+
+            if ($profilePath === false) {
+                return back()->withErrors(['profile' => 'The profile image could not be saved.'])->withInput();
+            }
+
+            $previousProfile = $user->profile;
+            $validated['profile'] = $profilePath;
+        }
+
         $user->update($validated);
+
+        if (isset($previousProfile) && str_starts_with($previousProfile, 'images/users/')) {
+            Storage::disk('public')->delete($previousProfile);
+        }
 
         return redirect()->route('admin.users.index')->with('success', 'User updated successfully.');
     }
 
     public function destroy(User $user): RedirectResponse
     {
-        $user->delete();
+        $hasJobs = DB::table('jobs')
+            ->where('customer_id', $user->id)
+            ->exists();
+        $hasPurchaseOrders = DB::table('purchase_order')
+            ->where('supplier_id', $user->id)
+            ->exists();
+
+        if ($hasJobs || $hasPurchaseOrders) {
+            return redirect()->route('admin.users.index')->with(
+                'error',
+                'This user cannot be deleted because they are linked to existing jobs or purchase orders.',
+            );
+        }
+
+        $user->forceDelete();
 
         return redirect()->route('admin.users.index')->with('success', 'User deleted successfully.');
     }
