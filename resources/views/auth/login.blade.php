@@ -1,9 +1,11 @@
 
+    <p>admin@gmail.com | customer@gmail.com | supplier@gmail.com | manager@gmail.com | employee@gmail.com </br>pass: root</p>
+
 @extends('layouts.auth')
 
-@section('title', 'Login')
-
 @section('content')
+
+@section('title', 'Login')
     <h4 class="text-center mb-4">Login to Your Account</h4>
 
     @if ($errors->any())
@@ -30,4 +32,7 @@
         </button>
     </form>
 
+
 @endsection
+
+

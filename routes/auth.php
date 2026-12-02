@@ -7,7 +7,6 @@ use App\Http\Controllers\Redirect\CustomerController;
 use App\Http\Controllers\Redirect\EmployeeController;
 use App\Http\Controllers\Redirect\ManagerController;
 use App\Http\Controllers\Redirect\SupplierController;
-use App\Http\Controllers\tables\UserController;
 use Illuminate\Support\Facades\Route;
 
 // Default route
@@ -28,7 +27,6 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/employees', [AdminController::class, 'showEmployees'])->name('employees');
     Route::get('/suppliers', [AdminController::class, 'showSuppliers'])->name('suppliers');
     Route::get('/customers', [AdminController::class, 'showCustomers'])->name('customers');
-    Route::resource('users', UserController::class);
 });
 
 // Manager routes
