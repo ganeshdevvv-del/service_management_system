@@ -11,7 +11,7 @@
             &larr; Back to users
         </a>
 
-        <h2 class="mb-2 mt-4 text-2xl font-semibold">Edit user</h2>
+        <h2 class="mb-2 mt-4  text-2xl font-semibold">Edit user</h2>
         <p class="mb-6 text-sm text-gray-500">Update {{ $user->name }}'s account details.</p>
 
         <form method="POST" action="{{ route('admin.users.update', $user) }}" enctype="multipart/form-data">

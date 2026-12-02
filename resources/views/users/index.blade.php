@@ -18,12 +18,42 @@
         </header>
 
         @if (session('success'))
-            <p role="status" class="rounded-lg bg-green-50 p-3 text-green-800">{{ session('success') }}</p>
+            <p role="status" class="rounded-lg bg-green-50 p-3  text-green-800">{{ session('success') }}</p>
         @endif
 
         @if (session('error'))
             <p role="alert" class="rounded-lg bg-red-50 p-3 text-red-800">{{ session('error') }}</p>
         @endif
+
+        <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-wrap items-end gap-4 rounded-lg bg-white p-4 shadow-sm">
+            <label class="block">
+
+                <span class="mb-1 block text-sm font-medium">Role</span>
+                <select name="role_id" class="rounded-lg border border-gray-300 px-3 py-2">
+                    <option value="">All roles</option>
+
+                    // roll filter.....
+                    @foreach ($roles as $role)
+                        <option value="{{ $role->id }}" @selected((string) request('role_id') === (string) $role->id)>
+                            {{ $role->name }}
+                        </option>
+                    @endforeach
+
+                </select>
+            </label>
+
+            <label class="block">
+                <span class="mb-1 block text-sm font-medium">Status</span>
+                <select name="status" class="rounded-lg border border-gray-300 px-3 py-2">
+                    <option value="">All statuses</option>
+                    <option value="1" @selected(request('status') === '1')>Active</option>
+                    <option value="2" @selected(request('status') === '2')>Inactive</option>
+                </select>
+            </label>
+
+            <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-white">Filter</button>
+            <a href="{{ route('admin.users.index') }}" class="px-2 py-2 text-blue-600 hover:underline">Clear</a>
+        </form>
 
         <div class="overflow-x-auto rounded-lg bg-white shadow-sm">
             <table class="w-full border-collapse text-center">

@@ -15,10 +15,26 @@ use Illuminate\Validation\Rule;
 
 class UserController
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'role_id' => ['nullable', 'integer', Rule::exists('roles', 'id')],
+            'status' => ['nullable', 'integer', 'in:1,2'],
+        ]);
+
+        $users = User::with('role');
+
+        if (! empty($filters['role_id'])) {
+            $users->where('role_id', $filters['role_id']);
+        }
+
+        if (! empty($filters['status'])) {
+            $users->where('status', $filters['status']);
+        }
+
         return view('users.index', [
-            'users' => User::with('role')->latest()->paginate(10),
+            'users' => $users->latest()->paginate(10)->withQueryString(),
+            'roles' => roles::orderBy('name')->get(),
         ]);
     }
 
@@ -81,14 +97,14 @@ class UserController
     {
         $validated = $request->validate([
             'role_id' => ['required', 'integer', Rule::exists('roles', 'id')],
-            'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
+            'name' => ['required', 'string', ],
+            'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'phone' => ['nullable', 'string', 'max:20'],
             'address' => ['nullable', 'string'],
             'gender' => ['nullable', 'string', 'max:20'],
             'status' => ['required', 'integer', 'in:1,2'],
-            'profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp'],
         ]);
 
         unset($validated['profile']);
