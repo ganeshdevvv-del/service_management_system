@@ -21,7 +21,7 @@ class User extends Authenticatable
 
     public function role(): BelongsTo
     {
-        return $this->belongsTo(roles::class, 'role_id');
+        return $this->belongsTo(Role::class, 'role_id');
     }
 
     /**

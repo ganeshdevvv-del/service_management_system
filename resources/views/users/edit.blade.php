@@ -1,11 +1,4 @@
-@php
-    $sidebarLinks = [
-        ['name' => 'Dashboard', 'route' => 'admin.dashboard', 'icon' => '▦', 'section' => 'Main Menu'],
-        ['name' => 'Users', 'route' => 'admin.users.index', 'icon' => '♙', 'section' => 'Management'],
-    ];
-@endphp
-
-<x-layout title="Edit User" :sidebar-links="$sidebarLinks">
+<x-layout title="Edit User" :sidebar-links="config('sidebars.admin')">
     <section class="mx-auto max-w-3xl rounded-xl bg-white p-6 shadow-sm">
         <a href="{{ route('admin.users.index') }}" class="text-sm text-blue-600 hover:underline">
             &larr; Back to users

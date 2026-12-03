@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\tables;
+namespace App\Http\Controllers\Admin;
 
 use App\Mail\WelcomeEmail;
-use App\Models\roles;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -18,11 +18,22 @@ class UserController
     public function index(Request $request): View
     {
         $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:150'],
             'role_id' => ['nullable', 'integer', Rule::exists('roles', 'id')],
             'status' => ['nullable', 'integer', 'in:1,2'],
         ]);
 
         $users = User::with('role');
+
+        if (filled($filters['search'] ?? null)) {
+            $search = $filters['search'];
+
+            $users->where(function ($query) use ($search) {
+                $query->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
 
         if (! empty($filters['role_id'])) {
             $users->where('role_id', $filters['role_id']);
@@ -34,14 +45,14 @@ class UserController
 
         return view('users.index', [
             'users' => $users->latest()->paginate(10)->withQueryString(),
-            'roles' => roles::orderBy('name')->get(),
+            'roles' => Role::orderBy('name')->get(),
         ]);
     }
 
     public function create(): View
     {
         return view('users.create', [
-            'roles' => roles::orderBy('name')->get(),
+            'roles' => Role::orderBy('name')->get(),
         ]);
     }
 
@@ -89,7 +100,7 @@ class UserController
     {
         return view('users.edit', [
             'user' => $user,
-            'roles' => roles::orderBy('name')->get(),
+            'roles' => Role::orderBy('name')->get(),
         ]);
     }
 
@@ -97,7 +108,7 @@ class UserController
     {
         $validated = $request->validate([
             'role_id' => ['required', 'integer', Rule::exists('roles', 'id')],
-            'name' => ['required', 'string', ],
+            'name' => ['required', 'string'],
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'phone' => ['nullable', 'string', 'max:20'],

@@ -5,8 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['product_id', 'quantity'])]
-class inventory extends Model
+#[Fillable(['title', 'description'])]
+class JobStatus extends Model
 {
-    protected $table = 'inventory';
+    protected $table = 'job_status';
 }
