@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 #[Fillable(['product_name', 'price', 'description', 'status', 'image'])]
-class product extends Model
+class Product extends Model
 {
     protected $table = 'product';
 }

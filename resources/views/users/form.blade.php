@@ -74,7 +74,12 @@
                                 ? \Illuminate\Support\Facades\Storage::disk('public')->url($user->profile)
                                 : asset($user->profile));
                     @endphp
-                    <img src="{{ $profileUrl }}" alt="{{ $user->name }}" class="my-2 h-20 w-20 rounded-full object-cover">
+                    <div class="my-3 flex items-center gap-3">
+                        <div class="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-sm">
+                            <img src="{{ $profileUrl }}" alt="{{ $user->name }}" class="h-full w-full rounded-lg object-cover">
+                        </div>
+                        <span class="text-sm font-normal text-gray-500">Current profile image</span>
+                    </div>
                 @endif
 
                 <input type="file" name="profile" accept="image/jpeg,image/png,image/webp" class="{{ $inputClass }}">

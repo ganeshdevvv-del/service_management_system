@@ -5,5 +5,5 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['role_id', 'name', 'email', 'password', 'phone', 'address', 'gender', 'profile'])]
-class users extends Model {}
+#[Fillable(['purchase_order_id', 'product_id', 'current_price', 'quantity'])]
+class PurchaseOrderItem extends Model {}
