@@ -8,13 +8,14 @@ return [
         ['name' => 'Employees', 'route' => 'admin.employees', 'icon' => '♙'],
         ['name' => 'Suppliers', 'route' => 'admin.suppliers', 'icon' => '♧'],
         ['name' => 'Customers', 'route' => 'admin.customers', 'icon' => '♧'],
+        ['name' => 'Team', 'route' => 'admin.employees', 'icon' => '♙'],
+        ['name' => 'Tickets', 'route' => 'admin.tickets.index', 'icon' => '◇'],
+        ['name' => 'Jobs', 'route' => 'admin.jobs.page', 'icon' => '▣'],
         ['name' => 'Orders', 'href' => '#', 'icon' => '▤'],
         ['name' => 'Order List', 'route' => 'admin.orders.index', 'icon' => '☷'],
         ['name' => 'Products', 'route' => 'admin.products.index', 'icon' => '□'],
-        ['name' => 'Team', 'route' => 'admin.employees', 'icon' => '♙'],
-        ['name' => 'Jobs', 'route' => 'admin.jobs.index', 'icon' => '▣'],
-        ['name' => 'Tickets', 'route' => 'admin.tickets.index', 'icon' => '◇'],
         ['name' => 'Inventory', 'route' => 'admin.inventory.index', 'icon' => '▦'],
+
     ],
     'customer' => [
         ['name' => 'Dashboard', 'route' => 'customer.dashboard', 'icon' => '▦', 'section' => 'Main Menu'],
