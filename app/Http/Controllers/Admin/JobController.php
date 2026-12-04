@@ -11,7 +11,7 @@ class JobController
 {
     public function index(): JsonResponse
     {
-        return response()->json(Job::query()->latest()->paginate(15));
+        return response()->json(Job::latest()->paginate(15));
     }
 
     public function store(Request $request): JsonResponse
@@ -48,7 +48,7 @@ class JobController
 
         $job->update($validated);
 
-        return response()->json($job->refresh());
+        return response()->json($job);
     }
 
     public function destroy(Job $job): JsonResponse

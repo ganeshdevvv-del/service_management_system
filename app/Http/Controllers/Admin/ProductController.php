@@ -10,7 +10,7 @@ class ProductController
 {
     public function index(): JsonResponse
     {
-        return response()->json(Product::query()->latest()->paginate(15));
+        return response()->json(Product::latest()->paginate(15));
     }
 
     public function store(Request $request): JsonResponse
@@ -43,7 +43,7 @@ class ProductController
 
         $product->update($validated);
 
-        return response()->json($product->refresh());
+        return response()->json($product);
     }
 
     public function destroy(Product $product): JsonResponse
