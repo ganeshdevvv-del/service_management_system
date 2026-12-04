@@ -11,7 +11,7 @@ class OrderController
 {
     public function index(): JsonResponse
     {
-        return response()->json(PurchaseOrder::query()->latest()->paginate(15));
+        return response()->json(PurchaseOrder::latest()->paginate(15));
     }
 
     public function store(Request $request): JsonResponse
@@ -30,7 +30,7 @@ class OrderController
         return response()->json($order);
     }
 
-    public function update(Request $request, purchase_order $order): JsonResponse
+    public function update(Request $request, PurchaseOrder $order): JsonResponse
     {
         $validated = $request->validate([
             'supplier_id' => ['sometimes', 'required', 'integer', Rule::exists('users', 'id')],
@@ -40,10 +40,10 @@ class OrderController
 
         $order->update($validated);
 
-        return response()->json($order->refresh());
+        return response()->json($order);
     }
 
-    public function destroy(purchase_order $order): JsonResponse
+    public function destroy(PurchaseOrder $order): JsonResponse
     {
         $order->delete();
 

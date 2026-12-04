@@ -7,35 +7,29 @@ use Illuminate\Http\Request;
 
 class TicketController
 {
-    public function index(): JsonResponse
+    public function index()
     {
-        return $this->notConfigured();
+
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request)
     {
-        return $this->notConfigured();
-    }
 
-    public function show(string $ticket): JsonResponse
-    {
-        return $this->notConfigured();
     }
-
-    public function update(Request $request, string $ticket): JsonResponse
+    public function show(string $ticket)
     {
-        return $this->notConfigured();
+
     }
-
-    public function destroy(string $ticket): JsonResponse
+    public function update(Request $request, string $ticket)
     {
-        return $this->notConfigured();
+        
     }
-
-    private function notConfigured(): JsonResponse
+    public function destroy(string $ticket)
     {
-        return response()->json([
-            'message' => 'Ticket endpoints are unavailable because the tickets table has not been configured.',
-        ], 501);
+        
+    }
+    private function notConfigured()
+    {
+        
     }
 }
