@@ -26,13 +26,18 @@ class JobManagementController
                 ->withQueryString(),
             'employees' => $this->activeUsersWithRole('employee'),
             'pendingCount' => $this->pendingJobs()->count(),
-            'showingPending' => $request->boolean('pending'),
+            'showingPending' => $request->boolean('new'),
         ]);
     }
 
     public function create(): View
     {
+        do {
+            $jobId = 'JOB-'.random_int(1000, 9999);
+        } while (Job::where('job_id', $jobId)->exists());
+
         return view('jobs.create', [
+            'jobId' => $jobId,
             'customers' => $this->activeUsersWithRole('customer'),
             'statuses' => JobStatus::orderBy('title')->get(['id', 'title']),
         ]);
