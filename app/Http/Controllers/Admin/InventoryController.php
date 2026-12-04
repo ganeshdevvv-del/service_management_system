@@ -11,7 +11,7 @@ class InventoryController
 {
     public function index(): JsonResponse
     {
-        return response()->json(Inventory::query()->latest()->paginate(15));
+        return response()->json(Inventory::latest()->paginate(15));
     }
 
     public function store(Request $request): JsonResponse
@@ -38,7 +38,7 @@ class InventoryController
 
         $inventory->update($validated);
 
-        return response()->json($inventory->refresh());
+        return response()->json($inventory);
     }
 
     public function destroy(Inventory $inventory): JsonResponse

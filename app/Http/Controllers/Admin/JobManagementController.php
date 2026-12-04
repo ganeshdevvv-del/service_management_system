@@ -34,13 +34,13 @@ class JobManagementController
     {
         return view('jobs.create', [
             'customers' => $this->activeUsersWithRole('customer'),
-            'statuses' => JobStatus::query()->orderBy('title')->get(['id', 'title']),
+            'statuses' => JobStatus::orderBy('title')->get(['id', 'title']),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $customerRoleId = Role::query()->where('name', 'customer')->value('id');
+        $customerRoleId = Role::where('name', 'customer')->value('id');
 
         $validated = $request->validate([
             'job_id' => ['required', 'string', 'max:150', Rule::unique('jobs', 'job_id')],
@@ -56,8 +56,7 @@ class JobManagementController
         ]);
 
         if (empty($validated['status'])) {
-            $validated['status'] = JobStatus::query()
-                ->whereRaw('LOWER(title) = ?', ['pending'])
+            $validated['status'] = JobStatus::whereRaw('LOWER(title) = ?', ['pending'])
                 ->value('id');
         }
 
@@ -68,7 +67,7 @@ class JobManagementController
 
     public function assign(Request $request, Job $job): RedirectResponse
     {
-        $employeeRoleId = Role::query()->where('name', 'employee')->value('id');
+        $employeeRoleId = Role::where('name', 'employee')->value('id');
 
         $validated = $request->validate([
             'employee_id' => [
@@ -88,7 +87,7 @@ class JobManagementController
      */
     private function pendingJobs(): Builder
     {
-        return Job::query()->where(function (Builder $query): void {
+        return Job::where(function (Builder $query): void {
             $query->whereNull('status')
                 ->orWhereHas('jobStatus', function (Builder $statusQuery): void {
                     $statusQuery->whereRaw('LOWER(title) = ?', ['pending']);
@@ -101,8 +100,7 @@ class JobManagementController
      */
     private function activeUsersWithRole(string $roleName): Collection
     {
-        return User::query()
-            ->where('status', 1)
+        return User::where('status', 1)
             ->whereHas('role', function (Builder $query) use ($roleName): void {
                 $query->where('name', $roleName);
             })

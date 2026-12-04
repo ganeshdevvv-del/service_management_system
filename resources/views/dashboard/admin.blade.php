@@ -36,9 +36,7 @@
                         {{ $stat['info'] }}
                     </p>
                 </article>
-
             @endforeach
-
         </div>
 
 
@@ -67,7 +65,7 @@
 
                         <div class="text-right">
                             <p class="text-sm text-gray-700">
-                                {{ $job->status_title ?? 'Unassigned' }}
+                                {{ $job->status_title}}
                             </p>
 
                             <p class="text-xs text-gray-500">
@@ -116,11 +114,7 @@
                     </p>
 
                 @endforelse
-
             </section>
-
         </div>
-
     </section>
-
 </x-layout>
