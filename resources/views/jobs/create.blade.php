@@ -5,7 +5,9 @@
 
         <div>
             <a href="{{ route('admin.jobs.page') }}" class="text-blue-600">
-                &larr; Back to jobs
+                
+            <i class="fa-solid fa-arrow-left" style="color: rgb(0, 163, 215);">Back to jobs</i>
+            
             </a>
 
             <h2 class="mt-3 text-2xl font-semibold">Create Job</h2>
@@ -21,8 +23,8 @@
 
                 <div>
                     <label>Job ID</label>
-                    <input type="text" name="job_id" value="{{ old('job_id') }}"
-                           placeholder="JOB-001" required maxlength="150"
+                    <input type="text" name="job_id" value="{{ old('job_id', $jobId) }}"
+                           required maxlength="150" readonly
                            class="mt-1 w-full rounded-lg border p-2">
                     @error('job_id') <p class="text-red-500">{{ $message }}</p> @enderror
                 </div>
