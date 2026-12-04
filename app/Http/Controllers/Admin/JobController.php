@@ -34,7 +34,7 @@ class JobController
         return response()->json($job);
     }
 
-    public function update(Request $request, jobs $job): JsonResponse
+    public function update(Request $request, Job $job): JsonResponse
     {
         $validated = $request->validate([
             'job_id' => ['sometimes', 'required', 'string', 'max:150', Rule::unique('jobs', 'job_id')->ignore($job->id)],
@@ -51,7 +51,7 @@ class JobController
         return response()->json($job->refresh());
     }
 
-    public function destroy(jobs $job): JsonResponse
+    public function destroy(Job $job): JsonResponse
     {
         $job->delete();
 

@@ -19,7 +19,7 @@ class JobManagementController
     {
         $jobs = $request->boolean('pending') ? $this->pendingJobs() : Job::query();
 
-        return view('jobs.inde', [
+        return view('jobs.index', [
             'jobs' => $jobs->with(['customer:id,name', 'employee:id,name', 'jobStatus:id,title'])
                 ->latest()
                 ->paginate(10)

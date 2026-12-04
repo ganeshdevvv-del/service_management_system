@@ -44,7 +44,7 @@ class UserController
         }
 
         return view('users.index', [
-            'users' => $users->latest()->paginate(10)->withQueryString(),
+            'users' => $users->latest()->paginate(10),
             'roles' => Role::orderBy('name')->get(),
         ]);
     }
