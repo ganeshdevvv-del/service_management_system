@@ -1,11 +1,11 @@
-<x-layout title="Jobs" :sidebar-links="config('sidebars.admin')">
+<x-layout title="Jobs" :sidebar-links="$sidebarLinks">
     <section class="space-y-6">
         <header class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h2 class="text-2xl font-semibold">Jobs</h2>
                 <p class="text-sm text-gray-500">Create jobs, track pending work, and assign employees.</p>
             </div>
-            <a href="{{ route('admin.jobs.create-page') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">
+            <a href="{{ route('jobs.create-page') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">
                 Create job
             </a>
         </header>
@@ -20,7 +20,7 @@
 
         <nav aria-label="Job filters" class="flex flex-wrap gap-2">
             <a
-                href="{{ route('admin.jobs.page') }}"
+                href="{{ route('jobs.page') }}"
                 @class([
                     'rounded-lg px-4 py-2 text-sm font-medium',
                     'bg-blue-600 text-white' => ! $showingPending,
@@ -30,7 +30,7 @@
                 All jobs
             </a>
             <a
-                href="{{ route('admin.jobs.page', ['pending' => 1]) }}"
+                href="{{ route('jobs.page', ['pending' => 1]) }}"
                 @class([
                     'rounded-lg px-4 py-2 text-sm font-medium',
                     'bg-blue-600 text-white' => $showingPending,
@@ -64,7 +64,7 @@
                             <td class="p-3 capitalize">{{ $job->priority }}</td>
                             <td class="p-3">
                                 @if ($employees->isNotEmpty())
-                                    <form method="POST" action="{{ route('admin.jobs.assign', $job) }}" class="flex items-center gap-2">
+                                    <form method="POST" action="{{ route('jobs.assign', $job) }}" class="flex items-center gap-2">
                                         @csrf
                                         @method('PATCH')
                                         <label class="sr-only" for="employee-{{ $job->id }}">Assign {{ $job->job_id }}</label>

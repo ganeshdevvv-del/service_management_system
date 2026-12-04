@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Dashboard\AdminDashboardController;
+use App\Http\Controllers\Dashboard\EmployeeDashboardController;
 use Illuminate\Support\Facades\Route;
 
 // Default route
@@ -20,7 +22,7 @@ Route::post('/logout', [LogoutController::class, 'logout'])
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::view('/managers', 'dashboard.manager')->name('managers');
-    Route::view('/employees', 'dashboard.employee')->name('employees');
+    Route::get('/employees', [UserController::class, 'employees'])->name('employees');
     Route::view('/suppliers', 'dashboard.supplier')->name('suppliers');
     Route::view('/customers', 'dashboard.customer')->name('customers');
 });
@@ -31,9 +33,12 @@ Route::view('/manager/dashboard', 'dashboard.manager')
     ->name('manager.dashboard');
 
 // Employee routes
-Route::view('/employee/dashboard', 'dashboard.employee')
+Route::get('/employee/dashboard', [EmployeeDashboardController::class, 'index'])
     ->middleware(['auth', 'role:employee'])
     ->name('employee.dashboard');
+Route::patch('/employee/jobs/{job}/status', [EmployeeDashboardController::class, 'updateStatus'])
+    ->middleware(['auth', 'role:employee'])
+    ->name('employee.jobs.status');
 
 // Customer routes
 Route::view('/customer/dashboard', 'dashboard.customer')

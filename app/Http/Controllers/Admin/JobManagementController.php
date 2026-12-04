@@ -18,6 +18,7 @@ class JobManagementController
     public function index(Request $request): View
     {
         $jobs = $request->boolean('pending') ? $this->pendingJobs() : Job::query();
+        $routePrefix = $request->routeIs('manager.*') ? 'manager' : 'admin';
 
         return view('jobs.index', [
             'jobs' => $jobs->with(['customer:id,name', 'employee:id,name', 'jobStatus:id,title'])
@@ -26,11 +27,13 @@ class JobManagementController
                 ->withQueryString(),
             'employees' => $this->activeUsersWithRole('employee'),
             'pendingCount' => $this->pendingJobs()->count(),
-            'showingPending' => $request->boolean('new'),
+            'showingPending' => $request->boolean('pending'),
+            'routePrefix' => $routePrefix,
+            'sidebarLinks' => config("sidebars.{$routePrefix}"),
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         do {
             $jobId = 'JOB-'.random_int(1000, 9999);
@@ -40,6 +43,8 @@ class JobManagementController
             'jobId' => $jobId,
             'customers' => $this->activeUsersWithRole('customer'),
             'statuses' => JobStatus::orderBy('title')->get(['id', 'title']),
+            'routePrefix' => $request->routeIs('manager.*') ? 'manager' : 'admin',
+            'sidebarLinks' => config($request->routeIs('manager.*') ? 'sidebars.manager' : 'sidebars.admin'),
         ]);
     }
 
@@ -67,7 +72,7 @@ class JobManagementController
 
         Job::create($validated);
 
-        return redirect()->route('admin.jobs.page')->with('success', 'Job created successfully.');
+        return redirect()->route('jobs.page')->with('success', 'Job created successfully.');
     }
 
     public function assign(Request $request, Job $job): RedirectResponse
@@ -84,7 +89,7 @@ class JobManagementController
 
         $job->update(['employee_id' => $validated['employee_id'] ?? null]);
 
-        return redirect()->route('admin.jobs.page')->with('success', 'Job assignment updated successfully.');
+        return redirect()->route('jobs.page')->with('success', 'Job assignment updated successfully.');
     }
 
     /**

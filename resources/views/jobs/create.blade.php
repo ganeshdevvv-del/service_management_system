@@ -1,20 +1,19 @@
 
-<x-layout title="Create Job" :sidebar-links="config('sidebars.admin')">
+<x-layout title="Create Job" :sidebar-links="$sidebarLinks">
 
     <div class="mx-auto max-w-3xl space-y-6">
 
         <div>
-            <a href="{{ route('admin.jobs.page') }}" class="text-blue-600">
-                
+            <a href="{{ route('jobs.page') }}" class="text-blue-600">
             <i class="fa-solid fa-arrow-left" style="color: rgb(0, 163, 215);">Back to jobs</i>
-            
             </a>
 
             <h2 class="mt-3 text-2xl font-semibold">Create Job</h2>
             <p class="text-sm text-gray-500">Enter job details below.</p>
+
         </div>
 
-        <form action="{{ route('admin.jobs.store-page') }}" method="POST"
+        <form action="{{ route('jobs.store-page') }}" method="POST"
               class="space-y-5 rounded-xl bg-white p-6 shadow-sm">
 
             @csrf
@@ -58,6 +57,7 @@
                 <textarea name="description" rows="4"
                           class="mt-1 w-full rounded-lg border p-2">{{ old('description') }}</textarea>
                 @error('description') <p class="text-red-500">{{ $message }}</p> @enderror
+                <p>enter the required fields that allowed to be the part</p>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
@@ -89,7 +89,7 @@
             </div>
 
             <div class="flex gap-3 border-t pt-4">
-                <a href="{{ route('admin.jobs.page') }}"
+                <a href="{{ route('jobs.page') }}"
                    class="rounded-lg border px-4 py-2">
                     Cancel
                 </a>

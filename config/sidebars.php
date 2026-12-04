@@ -10,7 +10,7 @@ return [
         ['name' => 'Customers', 'route' => 'admin.customers', 'icon' => '♧'],
         ['name' => 'Team', 'route' => 'admin.employees', 'icon' => '♙'],
         ['name' => 'Tickets', 'route' => 'admin.tickets.index', 'icon' => '◇'],
-        ['name' => 'Jobs', 'route' => 'admin.jobs.page', 'icon' => '▣'],
+        ['name' => 'Jobs', 'route' => 'jobs.page', 'icon' => '▣'],
         ['name' => 'Orders', 'href' => '#', 'icon' => '▤'],
         ['name' => 'Order List', 'route' => 'admin.orders.index', 'icon' => '☷'],
         ['name' => 'Products', 'route' => 'admin.products.index', 'icon' => '□'],
@@ -19,12 +19,14 @@ return [
     ],
     'customer' => [
         ['name' => 'Dashboard', 'route' => 'customer.dashboard', 'icon' => '▦', 'section' => 'Main Menu'],
+
     ],
     'employee' => [
         ['name' => 'Dashboard', 'route' => 'employee.dashboard', 'icon' => '▦', 'section' => 'Main Menu'],
     ],
     'manager' => [
         ['name' => 'Dashboard', 'route' => 'manager.dashboard', 'icon' => '▦', 'section' => 'Main Menu'],
+        ['name' => 'Jobs', 'route' => 'jobs.page', 'icon' => '▣', 'section' => 'Management'],
     ],
     'supplier' => [
         ['name' => 'Dashboard', 'route' => 'supplier.dashboard', 'icon' => '▦', 'section' => 'Main Menu'],

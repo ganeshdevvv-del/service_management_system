@@ -11,15 +11,37 @@ use Illuminate\Support\Facades\Route;
 
 require __DIR__.'/auth.php'; // redirect to auth router
 
+Route::middleware(['auth', 'job'])->group(function () {
+    Route::get('jobs', [JobManagementController::class, 'index'])->name('jobs.page');
+    Route::get('jobs/create', [JobManagementController::class, 'create'])->name('jobs.create-page');
+    Route::post('jobs', [JobManagementController::class, 'store'])->name('jobs.store-page');
+    // Route::apiResource('jobs', JobController::class);
+    Route::patch('jobs/{job}/assign', [JobManagementController::class, 'assign'])->name('jobs.assign');
+});
+
 Route::middleware(['auth', 'role:admin'])->name('admin.')->group(function () {
     Route::resource('users', UserController::class);
-    Route::get('admin/jobs', [JobManagementController::class, 'index'])->name('jobs.page');
-    Route::get('admin/jobs/create', [JobManagementController::class, 'create'])->name('jobs.create-page');
-    Route::post('admin/jobs', [JobManagementController::class, 'store'])->name('jobs.store-page');
-    Route::patch('admin/jobs/{job}/assign', [JobManagementController::class, 'assign'])->name('jobs.assign');
+
     Route::apiResource('orders', OrderController::class);
     Route::apiResource('products', ProductController::class);
-    Route::apiResource('jobs', JobController::class);
     Route::apiResource('tickets', TicketController::class);
     Route::apiResource('inventory', InventoryController::class);
+    Route::apiResource('admin/tickets', TicketController::class)->names([
+        'index' => 'tickets.index',
+        'store' => 'tickets.store',
+        'show' => 'tickets.show',
+        'update' => 'tickets.update',
+        'destroy' => 'tickets.destroy',
+    ]);
+});
+
+Route::middleware(['auth', 'role:manager'])->name('manager.')->group(function () {
+
+    Route::apiResource('manager/tickets', TicketController::class)->names([
+        'index' => 'tickets.index',
+        'store' => 'tickets.store',
+        'show' => 'tickets.show',
+        'update' => 'tickets.update',
+        'destroy' => 'tickets.destroy',
+    ]);
 });

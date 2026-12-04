@@ -15,6 +15,34 @@ use Illuminate\Validation\Rule;
 
 class UserController
 {
+    public function employees(Request $request): View
+    {
+        $employees = User::with('role')
+            ->whereHas('role', function ($query): void {
+                $query->where('name', 'employee');
+            });
+
+        if (filled($request->query('search'))) {
+            $search = $request->query('search');
+
+            $employees->where(function ($query) use ($search): void {
+                $query->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        if (in_array($request->query('status'), ['1', '2'], true)) {
+            $employees->where('status', $request->query('status'));
+        }
+
+        return view('users.index', [
+            'users' => $employees->latest()->paginate(10)->withQueryString(),
+            'roles' => Role::orderBy('name')->get(),
+            'employeesOnly' => true,
+        ]);
+    }
+
     public function index(Request $request): View
     {
         $filters = $request->validate([
@@ -46,6 +74,7 @@ class UserController
         return view('users.index', [
             'users' => $users->latest()->paginate(10),
             'roles' => Role::orderBy('name')->get(),
+            'employeesOnly' => false,
         ]);
     }
 

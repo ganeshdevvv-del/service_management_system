@@ -1,13 +1,13 @@
 
-<x-layout title="Users" :sidebar-links="config('sidebars.admin')">
+<x-layout :title="$employeesOnly ? 'Employees' : 'Users'" :sidebar-links="config('sidebars.admin')">
 
     <section class="space-y-6">
 
         {{-- Header --}}
         <div class="flex items-center justify-between">
             <div>
-                <h2 class="text-2xl font-semibold">Users</h2>
-                <p class="text-sm text-gray-500">Manage users and their roles.</p>
+                <h2 class="text-2xl font-semibold">{{ $employeesOnly ? 'Employees' : 'Users' }}</h2>
+                <p class="text-sm text-gray-500">{{ $employeesOnly ? 'View and manage employee accounts.' : 'Manage users and their roles.' }}</p>
             </div>
 
             <a href="{{ route('admin.users.create') }}"
@@ -30,7 +30,7 @@
         @endif
 
         {{-- Search and Filters --}}
-        <form method="GET" action="{{ route('admin.users.index') }}"
+        <form method="GET" action="{{ $employeesOnly ? route('admin.employees') : route('admin.users.index') }}"
               class="flex flex-wrap items-end gap-3 rounded-lg bg-white p-4 shadow-sm">
 
             <div class="min-w-56 flex-1">
@@ -41,7 +41,8 @@
                        class="w-full rounded-lg border px-3 py-2">
             </div>
 
-            <div>
+            @unless ($employeesOnly)
+                <div>
                 <label for="role_id" class="mb-1 block text-sm font-medium">Role</label>
                 <select name="role_id" id="role_id" class="rounded-lg border px-3 py-2">
                     <option value="">All roles</option>
@@ -53,7 +54,8 @@
                         </option>
                     @endforeach
                 </select>
-            </div>
+                </div>
+            @endunless
 
             <div>
                 <label for="status" class="mb-1 block text-sm font-medium">Status</label>
@@ -69,7 +71,7 @@
                 Apply
             </button>
 
-            <a href="{{ route('admin.users.index') }}"
+            <a href="{{ $employeesOnly ? route('admin.employees') : route('admin.users.index') }}"
                class="px-2 py-2 text-blue-600">
                 Clear
             </a>

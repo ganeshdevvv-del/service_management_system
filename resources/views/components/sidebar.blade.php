@@ -18,6 +18,7 @@
             @endif
 
             <a href="{{ $link['href'] ?? route($link['route']) }}"
+            
                aria-current="{{ isset($link['route']) && request()->routeIs($link['route']) ? 'page' : 'false' }}"
                class="mb-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-gray-500 hover:bg-gray-50 hover:text-blue-600">
                 <span aria-hidden="true" class="w-5 text-center">{{ $link['icon'] ?? '' }}</span>
