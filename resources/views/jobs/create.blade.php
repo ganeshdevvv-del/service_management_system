@@ -57,7 +57,7 @@
                 <textarea name="description" rows="4"
                           class="mt-1 w-full rounded-lg border p-2">{{ old('description') }}</textarea>
                 @error('description') <p class="text-red-500">{{ $message }}</p> @enderror
-                <p>enter the required fields that allowed to be the part</p>
+                <!-- <p>enter the required fields that allowed to be the part</p> -->
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
@@ -99,7 +99,6 @@
                     Create Job
                 </button>
             </div>
-
         </form>
     </div>
 

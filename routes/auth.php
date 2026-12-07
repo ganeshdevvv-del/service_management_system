@@ -36,6 +36,15 @@ Route::view('/manager/dashboard', 'dashboard.manager')
 Route::get('/employee/dashboard', [EmployeeDashboardController::class, 'index'])
     ->middleware(['auth', 'role:employee'])
     ->name('employee.dashboard');
+Route::get('/employee/jobs/{job}', [EmployeeDashboardController::class, 'show'])
+    ->middleware(['auth', 'role:employee'])
+    ->name('employee.jobs.show');
+Route::post('/employee/jobs/{job}/claim', [EmployeeDashboardController::class, 'claimJob'])
+    ->middleware(['auth', 'role:employee'])
+    ->name('employee.jobs.claim');
+Route::delete('/employee/jobs/{job}/assignment', [EmployeeDashboardController::class, 'unassignJob'])
+    ->middleware(['auth', 'role:employee'])
+    ->name('employee.jobs.unassign');
 Route::patch('/employee/jobs/{job}/status', [EmployeeDashboardController::class, 'updateStatus'])
     ->middleware(['auth', 'role:employee'])
     ->name('employee.jobs.status');
