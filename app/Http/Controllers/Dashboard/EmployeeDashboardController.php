@@ -15,40 +15,67 @@ class EmployeeDashboardController
     public function index(Request $request): View
     {
         $employeeId = $request->user()->id;
-        $jobs = Job::where('employee_id', $employeeId);
-        $showingCompleted = $request->boolean('completed');
-        $validatedFilters = $request->validate([
+
+        return view('dashboard.employee.index',
+            [
+                'totalJobs' => Job::where('employee_id', $employeeId)->count(),
+
+                'pendingJobs' => Job::where('employee_id', $employeeId)
+                    ->whereHas('jobStatus', function ($query) {
+                        $query->whereIn('title', ['Pending', 'Assigned', 'In Progress']);
+                    })->count(),
+
+                'availableJobsCount' => Job::whereNull('employee_id')->count(),
+                'recentCompletedJobs' => Job::where('employee_id', $employeeId)
+                    ->whereHas('jobStatus', function ($query) {
+                        $query->where('title', 'Completed');
+                    })
+                    ->with('customer:id,name')
+                    ->latest('updated_at')
+                    ->limit(5)
+                    ->get(),
+            ]
+        );
+    }
+
+    // Employee Jobs
+    public function jobs(Request $request): View
+    {
+        $employeeId = $request->user()->id;
+        $request->validate([
+            'tab' => ['nullable', Rule::in(['assigned', 'available'])],
             'priority' => ['nullable', Rule::in(['low', 'medium', 'high'])],
         ]);
-        $priorityFilter = $validatedFilters['priority'] ?? null;
-        $assignedJobs = (clone $jobs)->with(['customer', 'jobStatus']);
 
-        if ($showingCompleted) {
+        $activeTab = $request->tab ?? 'assigned';
+        $priority = $request->priority;
+        $assignedJobs = Job::where('employee_id', $employeeId)
+            ->with(['customer', 'jobStatus']);
+
+        $availableJobs = Job::whereNull('employee_id')
+            ->with(['customer', 'jobStatus']);
+
+        if ($request->boolean('completed')) {
             $assignedJobs->whereHas('jobStatus', function ($query) {
                 $query->where('title', 'Completed');
             });
         }
-        if ($priorityFilter !== null) {
-            $assignedJobs->where('priority', $priorityFilter);
+
+        if ($priority) {
+            $assignedJobs->where('priority', $priority);
+            $availableJobs->where('priority', $priority);
         }
-        return view('dashboard.employee.index', [
-            'totalJobs' => (clone $jobs)->count(),
 
-            'pendingJobs' => (clone $jobs)->whereHas('jobStatus', function ($query) {
-                $query->where('title', 'Pending');
-            })->count(),
+        return view('dashboard.employee.jobs.index', [
+            'completedJobs' => Job::where('employee_id', $employeeId)
+                ->whereHas('jobStatus', fn ($query) => $query->where('title', 'Completed'))
+                ->count(),
 
-            'completedJobs' => (clone $jobs)->whereHas('jobStatus', function ($query) {
-                $query->where('title', 'Completed');
-            })->count(),
-
-            'showingCompleted' => $showingCompleted,
-            'priorityFilter' => $priorityFilter,
+            'showingCompleted' => $request->boolean('completed'),
+            'activeTab' => $activeTab,
+            'priorityFilter' => $priority,
             'assignedJobs' => $assignedJobs->latest()->get(),
-            'availableJobs' => Job::whereNull('employee_id')
-                ->with(['customer', 'jobStatus'])
-                ->latest()
-                ->get(),
+            'availableJobs' => $availableJobs->latest()->get(),
             'statuses' => JobStatus::orderBy('title')->get(),
         ]);
     }
@@ -57,15 +84,13 @@ class EmployeeDashboardController
     public function claimJob(Request $request, Job $job): RedirectResponse
     {
         if ($job->employee_id !== null) {
-            return back()->withErrors([
-                'job' => 'This job is already assigned.',
-            ]);
+            return back()->withErrors(['job' => 'This job is already assigned.']);
         }
         $job->update([
             'employee_id' => $request->user()->id,
         ]);
 
-        return redirect()->route('employee.jobs.show', $job)
+        return redirect()->route('employee.jobs.index')
             ->with('success', 'Job assigned to you.');
     }
 
@@ -75,20 +100,17 @@ class EmployeeDashboardController
         if ($job->employee_id != $request->user()->id) {
             abort(404);
         }
+        $job->update(['employee_id' => null]);
 
-        $job->update([
-            'employee_id' => null,
-        ]);
-
-        return redirect()->route('employee.dashboard')
+        return redirect()->route('employee.jobs.index')
             ->with('success', 'Job removed successfully.');
     }
 
     // Show Job
     public function show(Request $request, Job $job): View
     {
-        $job = Job::where('employee_id', $request->user()->id)
-            ->with(['customer', 'jobStatus'])
+        $job = Job::with(['customer', 'jobStatus'])
+            ->where('employee_id', $request->user()->id)
             ->findOrFail($job->id);
 
         return view('dashboard.employee.jobs.show', [
@@ -102,14 +124,14 @@ class EmployeeDashboardController
     {
         $job = Job::where('employee_id', $request->user()->id)
             ->findOrFail($job->id);
-
-        $request->validate([
+        $validated = $request->validate([
             'status' => ['required', 'integer', Rule::exists('job_status', 'id')],
         ]);
         $job->update([
-            'status' => $request->status,
+            'status' => $validated['status'],
         ]);
-        return redirect()->route('employee.dashboard')
+
+        return redirect()->route('employee.jobs.index')
             ->with('success', 'Job status updated.');
     }
 }

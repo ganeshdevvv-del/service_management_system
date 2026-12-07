@@ -3,8 +3,8 @@
     <section class="mx-auto max-w-3xl space-y-6">
 
         <div>
-            <a href="{{ route('employee.dashboard') }}" class="text-sm text-blue-700">
-                ← Back to dashboard
+            <a href="{{ route('employee.jobs.index') }}" class="text-sm text-blue-700">
+                ← Back to jobs
             </a>
 
             <h2 class="mt-2 text-2xl font-semibold">{{ $job->title }}</h2>

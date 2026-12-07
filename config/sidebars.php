@@ -15,18 +15,17 @@ return [
         ['name' => 'Order List', 'route' => 'admin.orders.index', 'icon' => '☷'],
         ['name' => 'Products', 'route' => 'admin.products.index', 'icon' => '□'],
         ['name' => 'Inventory', 'route' => 'admin.inventory.index', 'icon' => '▦'],
-
     ],
     'customer' => [
         ['name' => 'Dashboard', 'route' => 'customer.dashboard', 'icon' => '▦', 'section' => 'Main Menu'],
-
     ],
     'employee' => [
         ['name' => 'Dashboard', 'route' => 'employee.dashboard', 'icon' => '▦', 'section' => 'Main Menu'],
+        ['name' => 'Jobs', 'route' => 'employee.jobs.index', 'icon' => '▣', 'section' => 'Management'],
     ],
     'manager' => [
         ['name' => 'Dashboard', 'route' => 'manager.dashboard', 'icon' => '▦', 'section' => 'Main Menu'],
-        ['name' => 'Jobs', 'route' => 'jobs.page', 'icon' => '▣', 'section' => 'Management'],
+        ['name' => 'Jobs', 'route' => 'employee.jobs.page', 'icon' => '▣', 'section' => 'Management'],
     ],
     'supplier' => [
         ['name' => 'Dashboard', 'route' => 'supplier.dashboard', 'icon' => '▦', 'section' => 'Main Menu'],

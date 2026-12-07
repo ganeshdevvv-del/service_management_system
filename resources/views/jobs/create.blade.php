@@ -15,9 +15,7 @@
 
         <form action="{{ route('jobs.store-page') }}" method="POST"
               class="space-y-5 rounded-xl bg-white p-6 shadow-sm">
-
             @csrf
-
             <div class="grid gap-4 sm:grid-cols-2">
 
                 <div>
@@ -27,7 +25,6 @@
                            class="mt-1 w-full rounded-lg border p-2">
                     @error('job_id') <p class="text-red-500">{{ $message }}</p> @enderror
                 </div>
-
                 <div>
                     <label>Customer</label>
                     <select name="customer_id" required class="mt-1 w-full rounded-lg border p-2">
@@ -41,7 +38,6 @@
                     </select>
                     @error('customer_id') <p class="text-red-500">{{ $message }}</p> @enderror
                 </div>
-
             </div>
 
             <div>
@@ -62,6 +58,7 @@
 
             <div class="grid gap-4 sm:grid-cols-2">
 
+
                 <div>
                     <label>Priority</label>
                     <select name="priority" required class="mt-1 w-full rounded-lg border p-2">
@@ -75,7 +72,7 @@
                 <div>
                     <label>Status</label>
                     <select name="status" class="mt-1 w-full rounded-lg border p-2">
-                        <option value="">Pending</option>
+                        <option value="">New</option>
                         @foreach ($statuses as $status)
                             <option value="{{ $status->id }}"
                                 {{ old('status') == $status->id ? 'selected' : '' }}>
