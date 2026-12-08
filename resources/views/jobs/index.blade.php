@@ -18,13 +18,13 @@
             <p role="alert" class="rounded-lg bg-red-50 p-3 text-red-700">{{ $errors->first() }}</p>
         @endif
 
-        <nav aria-label="Job filters" class="flex flex-wrap gap-2">
+        <nav aria-label="Job filters" class="flex flex-wrap gap-6">
             <a
                 href="{{ route('jobs.page') }}"
                 @class([
-                    'rounded-lg px-4 py-2 text-sm font-medium',
-                    'bg-blue-600 text-white' => ! $showingPending,
-                    'bg-white text-gray-700 hover:bg-gray-100' => $showingPending,
+                    'border-b-2 px-2 py-3 text-sm',
+                    'border-blue-600 font-semibold text-blue-700' => ! $showingPending && ! $showingAssigned,
+                    'border-transparent text-gray-500 hover:text-gray-700' => $showingPending || $showingAssigned,
                 ])
             >
                 All jobs
@@ -32,17 +32,27 @@
             <a
                 href="{{ route('jobs.page', ['pending' => 1]) }}"
                 @class([
-                    'rounded-lg px-4 py-2 text-sm font-medium',
-                    'bg-blue-600 text-white' => $showingPending,
-                    'bg-white text-gray-700 hover:bg-gray-100' => ! $showingPending,
+                    'border-b-2 px-2 py-3 text-sm',
+                    'border-blue-600 font-semibold text-blue-700' => $showingPending,
+                    'border-transparent text-gray-500 hover:text-gray-700' => ! $showingPending,
                 ])
             >
                 Pending ({{ number_format($pendingCount) }})
             </a>
+            <a
+                href="{{ route('jobs.page', ['assigned' => 1]) }}"
+                @class([
+                    'border-b-2 px-2 py-3 text-sm',
+                    'border-blue-600 font-semibold text-blue-700' => $showingAssigned,
+                    'border-transparent text-gray-500 hover:text-gray-700' => ! $showingAssigned,
+                ])
+            >
+                Assigned ({{ number_format($assignedCount) }})
+            </a>
         </nav>
 
         <div class="overflow-x-auto rounded-lg bg-white shadow-sm">
-            <table class="w-full border-collapse text-left">
+            <table class="w-full text-center">
                 <thead class="bg-gray-100 text-sm text-gray-600">
                     <tr>
                         <th class="p-3">Job</th>
@@ -64,7 +74,7 @@
                             <td class="p-3 capitalize">{{ $job->priority }}</td>
                             <td class="p-3">
                                 @if ($employees->isNotEmpty())
-                                    <form method="POST" action="{{ route('jobs.assign', $job) }}" class="flex items-center gap-2">
+                                    <form method="POST" action="{{ route('jobs.assign', $job) }}" class="flex items-center justify-center gap-2">
                                         @csrf
                                         @method('PATCH')
                                         <label class="sr-only" for="employee-{{ $job->id }}">Assign {{ $job->job_id }}</label>
@@ -88,7 +98,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="p-8 text-center text-gray-500">
-                                {{ $showingPending ? 'No pending jobs found.' : 'No jobs found.' }}
+                                {{ $showingPending ? 'No pending jobs found.' : ($showingAssigned ? 'No assigned jobs found.' : 'No jobs found.') }}
                             </td>
                         </tr>
                     @endforelse

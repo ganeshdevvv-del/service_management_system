@@ -5,7 +5,7 @@
             <p class="text-sm text-gray-500">View your job summary and open the jobs section to manage jobs.</p>
         </header>
 
-        @if (session('success'))
+        @if (session('success')) 
             <p role="status" class="rounded-lg bg-green-50 p-3 text-green-800">
                 {{ session('success') }}
             </p>

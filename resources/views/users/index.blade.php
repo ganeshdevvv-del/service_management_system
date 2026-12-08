@@ -1,19 +1,21 @@
 
-<x-layout :title="$employeesOnly ? 'Employees' : 'Users'" :sidebar-links="config('sidebars.admin')">
+<x-layout :title="$employeesOnly ? ($teamRole === 'manager' ? 'Managers' : 'Employees') : 'Users'" :sidebar-links="$sidebarLinks ?? config('sidebars.admin')">
 
     <section class="space-y-6">
 
         {{-- Header --}}
         <div class="flex items-center justify-between">
             <div>
-                <h2 class="text-2xl font-semibold">{{ $employeesOnly ? 'Employees' : 'Users' }}</h2>
-                <p class="text-sm text-gray-500">{{ $employeesOnly ? 'View and manage employee accounts.' : 'Manage users and their roles.' }}</p>
+                <h2 class="text-2xl font-semibold">{{ $employeesOnly ? ($teamRole === 'manager' ? 'Managers' : 'Employees') : 'Users' }}</h2>
+                <p class="text-sm text-gray-500">{{ $employeesOnly ? 'View team accounts.' : 'Manage users and their roles.' }}</p>
             </div>
 
-            <a href="{{ route('admin.users.create') }}"
-               class="rounded-lg bg-blue-600 px-4 py-2 text-white">
-                Add user
-            </a>
+            @if ($canManageUsers ?? true)
+                <a href="{{ route('admin.users.create') }}"
+                   class="rounded-lg bg-blue-600 px-4 py-2 text-white">
+                    Add user
+                </a>
+            @endif
         </div>
 
         {{-- Messages --}}
@@ -29,9 +31,26 @@
             </p>
         @endif
 
+        @if ($employeesOnly)
+            <nav aria-label="Team members" class="flex gap-6">
+                <a href="{{ route($teamRouteName, ['team' => 'employee']) }}"
+                   class="border-b-2 px-2 py-3 {{ $teamRole === 'employee' ? 'border-blue-600 font-semibold text-blue-700' : 'border-transparent text-gray-500' }}">
+                    Employees
+                </a>
+                <a href="{{ route($teamRouteName, ['team' => 'manager']) }}"
+                   class="border-b-2 px-2 py-3 {{ $teamRole === 'manager' ? 'border-blue-600 font-semibold text-blue-700' : 'border-transparent text-gray-500' }}">
+                    Managers
+                </a>
+            </nav>
+        @endif
+
         {{-- Search and Filters --}}
-        <form method="GET" action="{{ $employeesOnly ? route('admin.employees') : route('admin.users.index') }}"
+        <form method="GET" action="{{ $employeesOnly ? route($teamRouteName ?? 'admin.employees') : route('admin.users.index') }}"
               class="flex flex-wrap items-end gap-3 rounded-lg bg-white p-4 shadow-sm">
+
+            @if ($employeesOnly)
+                <input type="hidden" name="team" value="{{ $teamRole }}">
+            @endif
 
             <div class="min-w-56 flex-1">
                 <label for="search" class="mb-1 block text-sm font-medium">Search users</label>
@@ -71,7 +90,7 @@
                 Apply
             </button>
 
-            <a href="{{ $employeesOnly ? route('admin.employees') : route('admin.users.index') }}"
+            <a href="{{ $employeesOnly ? route($teamRouteName ?? 'admin.employees', ['team' => $teamRole]) : route('admin.users.index') }}"
                class="px-2 py-2 text-blue-600">
                 Clear
             </a>
@@ -89,7 +108,9 @@
                         <th class="p-3">Role</th>
                         <th class="p-3">Phone</th>
                         <th class="p-3">Status</th>
-                        <th class="p-3">Actions</th>
+                        @if ($canManageUsers ?? true)
+                            <th class="p-3">Actions</th>
+                        @endif
                     </tr>
                 </thead>
 
@@ -111,8 +132,9 @@
                                 </span>
                             </td>
 
-                            <td class="p-3">
-                                <div class="flex justify-center gap-2">
+                            @if ($canManageUsers ?? true)
+                                <td class="p-3">
+                                    <div class="flex justify-center gap-2">
 
                                     <a href="{{ route('admin.users.show', $user) }}"
                                        class="text-blue-600">View</a>
@@ -130,12 +152,13 @@
                                             Delete
                                         </button>
                                     </form>
-                                </div>
-                            </td>
+                                    </div>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="p-6 text-gray-500">
+                            <td colspan="{{ ($canManageUsers ?? true) ? 6 : 5 }}" class="p-6 text-gray-500">
                                 No users found.
                             </td>
                         </tr>

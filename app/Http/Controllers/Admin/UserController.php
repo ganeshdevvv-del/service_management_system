@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Mail\WelcomeEmail;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -13,9 +14,15 @@ use Illuminate\Validation\Rule;
 
 class UserController
 {
-    public function employees(Request $request){
+    public function employees(Request $request): View
+    {
+        $roleName = strtolower(trim($request->user()->role?->name ?? ''));
+        $validatedFilters = $request->validate([
+            'team' => ['nullable', Rule::in(['employee', 'manager'])],
+        ]);
+        $teamRole = $validatedFilters['team'] ?? 'employee';
         $users = User::with('role')
-            ->whereHas('role', fn ($query) => $query->where('name', 'employee'));
+            ->whereHas('role', fn ($query) => $query->whereRaw('LOWER(name) = ?', [$teamRole]));
 
         if ($request->search) {
             $users->where(function ($query) use ($request) {
@@ -33,11 +40,15 @@ class UserController
             'users' => $users->latest()->paginate(10)->withQueryString(),
             'roles' => Role::all(),
             'employeesOnly' => true,
+            'sidebarLinks' => config($roleName === 'manager' ? 'sidebars.manager' : 'sidebars.admin'),
+            'teamRole' => $teamRole,
+            'teamRouteName' => $roleName === 'manager' ? 'manager.team' : 'admin.employees',
+            'canManageUsers' => $roleName === 'admin',
         ]);
     }
 
-
-    public function index(Request $request){
+    public function index(Request $request)
+    {
         $users = User::with('role');
         if ($request->search) {
             $users->where(function ($query) use ($request) {
@@ -52,6 +63,7 @@ class UserController
         if ($request->status) {
             $users->where('status', $request->status);
         }
+
         return view('users.index', [
             'users' => $users->latest()->paginate(10)->withQueryString(),
             'roles' => Role::all(),
@@ -65,6 +77,7 @@ class UserController
             'roles' => Role::all(),
         ]);
     }
+
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -86,9 +99,11 @@ class UserController
 
         $user = User::create($data);
         Mail::to($user->email)->send(new WelcomeEmail($user));
+
         return redirect()->route('admin.users.index')
             ->with('success', 'User created successfully.');
     }
+
     public function show(User $user)
     {
         return view('users.show', [

@@ -19,7 +19,6 @@ class EmployeeDashboardController
         return view('dashboard.employee.index',
             [
                 'totalJobs' => Job::where('employee_id', $employeeId)->count(),
-
                 'pendingJobs' => Job::where('employee_id', $employeeId)
                     ->whereHas('jobStatus', function ($query) {
                         $query->whereIn('title', ['Pending', 'Assigned', 'In Progress']);
@@ -80,7 +79,6 @@ class EmployeeDashboardController
         ]);
     }
 
-    // Claim Job
     public function claimJob(Request $request, Job $job): RedirectResponse
     {
         if ($job->employee_id !== null) {
@@ -94,7 +92,7 @@ class EmployeeDashboardController
             ->with('success', 'Job assigned to you.');
     }
 
-    // Remove Assigned Job
+    // Remove the jobs..
     public function unassignJob(Request $request, Job $job): RedirectResponse
     {
         if ($job->employee_id != $request->user()->id) {
@@ -106,7 +104,7 @@ class EmployeeDashboardController
             ->with('success', 'Job removed successfully.');
     }
 
-    // Show Job
+    // Show the jobs
     public function show(Request $request, Job $job): View
     {
         $job = Job::with(['customer', 'jobStatus'])
@@ -119,7 +117,7 @@ class EmployeeDashboardController
         ]);
     }
 
-    // Update Job Status
+    // update job status
     public function updateStatus(Request $request, Job $job): RedirectResponse
     {
         $job = Job::where('employee_id', $request->user()->id)

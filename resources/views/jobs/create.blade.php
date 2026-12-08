@@ -7,10 +7,8 @@
             <a href="{{ route('jobs.page') }}" class="text-blue-600">
             <i class="fa-solid fa-arrow-left" style="color: rgb(0, 163, 215);">Back to jobs</i>
             </a>
-
             <h2 class="mt-3 text-2xl font-semibold">Create Job</h2>
             <p class="text-sm text-gray-500">Enter job details below.</p>
-
         </div>
 
         <form action="{{ route('jobs.store-page') }}" method="POST"

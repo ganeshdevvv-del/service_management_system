@@ -29,7 +29,7 @@
 
                     <p class="mt-1 text-2xl font-semibold text-gray-900">
                         {{ is_numeric($stat['count']) ? number_format($stat['count']) : $stat['count'] }}
-                    </p>
+                    </p>      
                     <p class="mt-1 text-sm text-gray-500">
                         {{ $stat['info'] }}
                     </p>
@@ -74,7 +74,6 @@
                 @endforelse
 
             </section>
-
 
             {{-- Recent Activity --}}
             <section class="rounded-xl border border-gray-200 bg-white">

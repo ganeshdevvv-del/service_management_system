@@ -13,11 +13,15 @@ class RoleMiddleware
      *
      * @param  Closure(Request): (Response)  $next
      */
-    public function handle(Request $request, Closure $next, string $role): Response
+    public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $userRole = strtolower(trim($request->user()?->role?->name ?? ''));
+        $allowedRoles = array_map(
+            static fn (string $role): string => strtolower(trim($role)),
+            $roles,
+        );
 
-        abort_unless($userRole === strtolower($role), 403);
+        abort_unless(in_array($userRole, $allowedRoles, true), 403);
 
         return $next($request);
     }

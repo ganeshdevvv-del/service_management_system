@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Dashboard\AdminDashboardController;
+use App\Http\Controllers\Dashboard\CustomerDashboardController;
 use App\Http\Controllers\Dashboard\EmployeeDashboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,19 +23,23 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:admin')->name('admin.')->group(function () {
         Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
-
-        Route::view('/admin/managers', 'dashboard.manager')->name('managers');
-        Route::get('/admin/employees', [UserController::class, 'employees'])->name('employees');
-        Route::view('/admin/suppliers', 'dashboard.supplier')->name('suppliers');
-        Route::view('/admin/customers', 'dashboard.customer')->name('customers');
-
+        Route::get('/admin/managers', [UserController::class, 'employees'])->name('managers');
         Route::resource('users', UserController::class);
         Route::apiResource('orders', OrderController::class);
         Route::apiResource('products', ProductController::class);
-        Route::apiResource('tickets', TicketController::class);
         Route::apiResource('inventory', InventoryController::class);
     });
 
+    // TICKETS (Admin & Manager)
+    Route::middleware('role:admin,manager')->prefix('tickets')->name('tickets.')->group(function () {
+        Route::get('/', [TicketController::class, 'index'])->name('index');
+        Route::get('/{ticket}', [TicketController::class, 'show'])->name('show');
+        Route::patch('/{ticket}/status', [TicketController::class, 'updateStatus'])->name('status');
+        Route::get('/{ticket}/create-job', [TicketController::class, 'createJob'])->name('create-job');
+        Route::post('/{ticket}/create-job', [TicketController::class, 'storeJob'])->name('store-job');
+    });
+
+    // JOBS
     Route::middleware('job')->group(function () {
         Route::get('jobs', [JobManagementController::class, 'index'])->name('jobs.page');
         Route::get('jobs/create', [JobManagementController::class, 'create'])->name('jobs.create-page');
@@ -42,6 +47,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('jobs/{job}/assign', [JobManagementController::class, 'assign'])->name('jobs.assign');
     });
 
+    // Employee-Dashoard
     Route::middleware('role:employee')->group(function () {
         Route::get('/employee/dashboard', [EmployeeDashboardController::class, 'index'])->name('employee.dashboard');
         Route::get('/employee/jobs', [EmployeeDashboardController::class, 'jobs'])->name('employee.jobs.index');
@@ -53,14 +59,20 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:manager')->group(function () {
         Route::view('/manager/dashboard', 'dashboard.manager')->name('manager.dashboard');
-
-        });
+        Route::get('/manager/team', [UserController::class, 'employees'])->name('manager.team');
     });
 
-    Route::view('/customer/dashboard', 'dashboard.customer')
-        ->middleware('role:customer')
-        ->name('customer.dashboard');
+    // Customer Dashboard & Ticket Requests
+    Route::middleware('role:customer')->prefix('customer')->name('customer.')->group(function () {
+        Route::get('/dashboard', [CustomerDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/tickets', [CustomerDashboardController::class, 'tickets'])->name('tickets.index');
+        Route::get('/tickets/create', [CustomerDashboardController::class, 'createTicket'])->name('tickets.create');
+        Route::post('/tickets', [CustomerDashboardController::class, 'storeTicket'])->name('tickets.store');
+        Route::get('/tickets/{ticket}', [CustomerDashboardController::class, 'showTicket'])->name('tickets.show');
+        Route::patch('/tickets/{ticket}/close', [CustomerDashboardController::class, 'closeTicket'])->name('tickets.close');
+    });
+});
 
-    Route::view('/supplier/dashboard', 'dashboard.supplier')
-        ->middleware('role:supplier')
-        ->name('supplier.dashboard');
+Route::view('/supplier/dashboard', 'dashboard.supplier')
+    ->middleware('role:supplier')
+    ->name('supplier.dashboard');

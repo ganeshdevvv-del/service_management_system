@@ -17,8 +17,15 @@ class JobManagementController
 {
     public function index(Request $request): View
     {
-        $jobs = $request->boolean('pending') ? $this->pendingJobs() : Job::query();
-        $routePrefix = $request->routeIs('manager.*') ? 'manager' : 'admin';
+        $showingPending = $request->boolean('pending');
+        $showingAssigned = ! $showingPending && $request->boolean('assigned');
+        $jobs = match (true) {
+            $showingPending => $this->pendingJobs(),
+            $showingAssigned => Job::whereNotNull('employee_id'),
+            default => Job::query(),
+        };
+        $isManager = strtolower(trim($request->user()->role?->name ?? '')) === 'manager';
+        $routePrefix = $isManager ? 'manager' : 'admin';
 
         return view('jobs.index', [
             'jobs' => $jobs->with(['customer:id,name', 'employee:id,name', 'jobStatus:id,title'])
@@ -27,7 +34,9 @@ class JobManagementController
                 ->withQueryString(),
             'employees' => $this->activeUsersWithRole('employee'),
             'pendingCount' => $this->pendingJobs()->count(),
-            'showingPending' => $request->boolean('pending'),
+            'assignedCount' => Job::whereNotNull('employee_id')->count(),
+            'showingPending' => $showingPending,
+            'showingAssigned' => $showingAssigned,
             'routePrefix' => $routePrefix,
             'sidebarLinks' => config("sidebars.{$routePrefix}"),
         ]);
@@ -35,16 +44,14 @@ class JobManagementController
 
     public function create(Request $request): View
     {
-        do {
-            $jobId = 'JOB-'.random_int(1000, 9999);
-        } while (Job::where('job_id', $jobId)->exists());
+        $isManager = strtolower(trim($request->user()->role?->name ?? '')) === 'manager';
 
         return view('jobs.create', [
-            'jobId' => $jobId,
+            'jobId' => Job::generateJobId(),
             'customers' => $this->activeUsersWithRole('customer'),
             'statuses' => JobStatus::orderBy('title')->get(['id', 'title']),
-            'routePrefix' => $request->routeIs('manager.*') ? 'manager' : 'admin',
-            'sidebarLinks' => config($request->routeIs('manager.*') ? 'sidebars.manager' : 'sidebars.admin'),
+            'routePrefix' => $isManager ? 'manager' : 'admin',
+            'sidebarLinks' => config($isManager ? 'sidebars.manager' : 'sidebars.admin'),
         ]);
     }
 
@@ -98,7 +105,8 @@ class JobManagementController
     private function pendingJobs(): Builder
     {
         return Job::where(function (Builder $query): void {
-            $query->whereNull('status')
+            $query->whereNull('employee_id')
+                ->orWhereNull('status')
                 ->orWhereHas('jobStatus', function (Builder $statusQuery): void {
                     $statusQuery->whereRaw('LOWER(title) = ?', ['pending']);
                 });
