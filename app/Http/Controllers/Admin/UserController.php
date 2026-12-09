@@ -6,6 +6,8 @@ use App\Mail\WelcomeEmail;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -22,15 +24,11 @@ class UserController
         ]);
         $teamRole = $validatedFilters['team'] ?? 'employee';
         $users = User::with('role')
-            ->whereHas('role', fn ($query) => $query->whereRaw('LOWER(name) = ?', [$teamRole]));
-
-        if ($request->search) {
-            $users->where(function ($query) use ($request) {
-                $query->where('name', 'like', "%{$request->search}%")
-                    ->orWhere('email', 'like', "%{$request->search}%")
-                    ->orWhere('phone', 'like', "%{$request->search}%");
+            ->whereHas('role', function (Builder $query) use ($teamRole): void {
+                $query->whereRaw('LOWER(name) = ?', [$teamRole]);
             });
-        }
+
+        $users = $this->applySearch($users, $request);
 
         if (in_array($request->status, ['1', '2'], true)) {
             $users->where('status', $request->status);
@@ -47,16 +45,10 @@ class UserController
         ]);
     }
 
-    public function index(Request $request)
+    public function index(Request $request): View
     {
         $users = User::with('role');
-        if ($request->search) {
-            $users->where(function ($query) use ($request) {
-                $query->where('name', 'like', "%{$request->search}%")
-                    ->orWhere('email', 'like', "%{$request->search}%")
-                    ->orWhere('phone', 'like', "%{$request->search}%");
-            });
-        }
+        $users = $this->applySearch($users, $request);
         if ($request->role_id) {
             $users->where('role_id', $request->role_id);
         }
@@ -71,14 +63,14 @@ class UserController
         ]);
     }
 
-    public function create()
+    public function create(): View
     {
         return view('users.create', [
             'roles' => Role::all(),
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'role_id' => ['required', 'exists:roles,id'],
@@ -104,14 +96,14 @@ class UserController
             ->with('success', 'User created successfully.');
     }
 
-    public function show(User $user)
+    public function show(User $user): View
     {
         return view('users.show', [
             'user' => $user->load('role'),
         ]);
     }
 
-    public function edit(User $user)
+    public function edit(User $user): View
     {
         return view('users.edit', [
             'user' => $user,
@@ -119,23 +111,18 @@ class UserController
         ]);
     }
 
-    public function update(Request $request, User $user)
+    public function update(Request $request, User $user): RedirectResponse
     {
         $data = $request->validate([
             'role_id' => ['required', 'exists:roles,id'],
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
-            'password' => ['nullable', 'min:8', 'confirmed'],
             'phone' => ['nullable', 'string', 'max:20'],
             'address' => ['nullable', 'string'],
             'gender' => ['nullable', 'string'],
             'status' => ['required', 'in:1,2'],
             'profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
-
-        if (empty($data['password'])) {
-            unset($data['password']);
-        }
 
         if ($request->hasFile('profile')) {
             if ($user->profile) {
@@ -154,7 +141,7 @@ class UserController
             ->with('success', 'User updated successfully.');
     }
 
-    public function destroy(User $user)
+    public function destroy(User $user): RedirectResponse
     {
         $hasJobs = DB::table('jobs')
             ->where('customer_id', $user->id)
@@ -175,5 +162,18 @@ class UserController
         $user->delete();
 
         return back()->with('success', 'User deleted successfully.');
+    }
+
+    private function applySearch(Builder $users, Request $request): Builder
+    {
+        if ($request->search) {
+            $users->where(function (Builder $query) use ($request): void {
+                $query->where('name', 'like', "%{$request->search}%")
+                    ->orWhere('email', 'like', "%{$request->search}%")
+                    ->orWhere('phone', 'like', "%{$request->search}%");
+            });
+        }
+
+        return $users;
     }
 }

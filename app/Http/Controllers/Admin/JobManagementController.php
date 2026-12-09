@@ -19,11 +19,13 @@ class JobManagementController
     {
         $showingPending = $request->boolean('pending');
         $showingAssigned = ! $showingPending && $request->boolean('assigned');
-        $jobs = match (true) {
-            $showingPending => $this->pendingJobs(),
-            $showingAssigned => Job::whereNotNull('employee_id'),
-            default => Job::query(),
-        };
+        $jobs = Job::query();
+
+        if ($showingPending) {
+            $jobs = $this->pendingJobs();
+        } elseif ($showingAssigned) {
+            $jobs->whereNotNull('employee_id');
+        }
         $isManager = strtolower(trim($request->user()->role?->name ?? '')) === 'manager';
         $routePrefix = $isManager ? 'manager' : 'admin';
 

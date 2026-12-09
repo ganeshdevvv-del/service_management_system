@@ -5,7 +5,7 @@
                 ← Back to my tickets
             </a>
             <h2 class="mt-2 text-2xl font-semibold text-gray-900">New Ticket Request</h2>
-            <p class="text-sm text-gray-500">Describe your issue or service request and our team will assist you.</p>
+            <p class="text-sm text-gray-500">Describe your issue..</p>
         </div>
 
         <form method="POST" action="{{ route('customer.tickets.store') }}"
@@ -18,6 +18,7 @@
                        required maxlength="255"
                        placeholder="Brief summary of your request"
                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2">
+
                 @error('subject')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                 @enderror
@@ -32,6 +33,7 @@
                             <option value="{{ $priority }}" @selected(old('priority', 'medium') === $priority)>
                                 {{ ucfirst($priority) }}
                             </option>
+                            <aside class="continer-fluide "></aside>
                         @endforeach
                     </select>
                     @error('priority')
@@ -53,8 +55,6 @@
                     @error('job_id')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
-                </div>
-            </div>
 
             <div>
                 <label for="description" class="block text-sm font-medium text-gray-700">Description</label>

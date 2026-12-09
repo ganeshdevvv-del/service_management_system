@@ -6,102 +6,63 @@ use App\Models\ActivityLog;
 use App\Models\Job;
 use App\Models\Ticket;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class CustomerDashboardController
 {
-    /**
-     * Show the customer dashboard with ticket and service job summaries.
-     */
     public function index(Request $request): View
     {
         $customerId = $request->user()->id;
 
-        $totalTickets = Ticket::where('customer_id', $customerId)->count();
-        $openTickets = Ticket::where('customer_id', $customerId)
-            ->whereIn('status', ['open', 'in_progress'])
-            ->count();
-        $resolvedTickets = Ticket::where('customer_id', $customerId)
-            ->whereIn('status', ['resolved', 'closed'])
-            ->count();
+        $tickets = Ticket::where('customer_id', $customerId);
+
+        $totalTickets = (clone $tickets)->count();
+        $resolvedTickets = (clone $tickets)->whereIn('status', ['resolved', 'closed'])->count();
 
         $activeJobsCount = Job::where('customer_id', $customerId)
-            ->where(function (Builder $query): void {
+            ->where(function ($query) {
                 $query->whereNull('status')
-                    ->orWhereHas('jobStatus', function (Builder $statusQuery): void {
-                        $statusQuery->whereRaw('LOWER(title) != ?', ['completed']);
+                    ->orWhereHas('jobStatus', function ($status) {
+                        $status->whereRaw('LOWER(title) != ?', ['completed']);
                     });
-            })
-            ->count();
+            })->count();
 
-        $recentTickets = Ticket::where('customer_id', $customerId)
-            ->with('job:id,job_id,title')
-            ->latest()
-            ->limit(5)
-            ->get();
-
-        $recentJobs = Job::where('customer_id', $customerId)
-            ->with(['employee:id,name', 'jobStatus:id,title'])
-            ->latest()
-            ->limit(5)
-            ->get();
-
-        return view('dashboard.customer.index', [
-            'totalTickets' => $totalTickets,
-            'openTickets' => $openTickets,
-            'resolvedTickets' => $resolvedTickets,
-            'activeJobsCount' => $activeJobsCount,
-            'recentTickets' => $recentTickets,
-            'recentJobs' => $recentJobs,
-        ]);
+        return view('dashboard.customer.index', compact(
+            'totalTickets',
+            'resolvedTickets',
+            'activeJobsCount'
+        ));
     }
 
-    /**
-     * List the authenticated customer's ticket requests with optional filters.
-     */
     public function tickets(Request $request): View
     {
         $customerId = $request->user()->id;
 
-        $validated = $request->validate([
+        $filters = $request->validate([
             'status' => ['nullable', Rule::in(array_keys(Ticket::STATUS_LABELS))],
             'priority' => ['nullable', Rule::in(Ticket::PRIORITIES)],
         ]);
 
-        $statusFilter = $validated['status'] ?? null;
-        $priorityFilter = $validated['priority'] ?? null;
-
-        $ticketsQuery = Ticket::where('customer_id', $customerId)
+        $query = Ticket::where('customer_id', $customerId)
             ->with('job:id,job_id,title');
 
-        if ($statusFilter !== null) {
-            $ticketsQuery->where('status', $statusFilter);
+        if (! empty($filters['status'])) {
+            $query->where('status', $filters['status']);
         }
 
-        if ($priorityFilter !== null) {
-            $ticketsQuery->where('priority', $priorityFilter);
+        if (! empty($filters['priority'])) {
+            $query->where('priority', $filters['priority']);
         }
-
-        $statusCounts = Ticket::where('customer_id', $customerId)
-            ->selectRaw('status, COUNT(*) as aggregate')
-            ->groupBy('status')
-            ->pluck('aggregate', 'status');
 
         return view('dashboard.customer.tickets.index', [
-            'tickets' => $ticketsQuery->latest()->paginate(10)->withQueryString(),
-            'statusFilter' => $statusFilter,
-            'priorityFilter' => $priorityFilter,
-            'statusCounts' => $statusCounts,
-            'totalTicketsCount' => $statusCounts->sum(),
+            'tickets' => $query->latest()->paginate(10)->withQueryString(),
+            'statusFilter' => $filters['status'] ?? null,
+            'priorityFilter' => $filters['priority'] ?? null,
         ]);
     }
 
-    /**
-     * Show the form for submitting a new ticket request.
-     */
     public function createTicket(Request $request): View
     {
         $customerJobs = Job::where('customer_id', $request->user()->id)
@@ -110,18 +71,15 @@ class CustomerDashboardController
 
         return view('dashboard.customer.tickets.create', [
             'customerJobs' => $customerJobs,
-            'selectedJobId' => $request->integer('job_id') ?: null,
+            'selectedJobId' => $request->input('job_id'),
         ]);
     }
 
-    /**
-     * Validate and store a newly submitted customer ticket request.
-     */
     public function storeTicket(Request $request): RedirectResponse
     {
         $customerId = $request->user()->id;
 
-        $validated = $request->validate([
+        $data = $request->validate([
             'subject' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
             'priority' => ['required', Rule::in(Ticket::PRIORITIES)],
@@ -135,10 +93,10 @@ class CustomerDashboardController
         $ticket = Ticket::create([
             'ticket_number' => Ticket::generateTicketNumber(),
             'customer_id' => $customerId,
-            'job_id' => $validated['job_id'] ?? null,
-            'subject' => $validated['subject'],
-            'description' => $validated['description'],
-            'priority' => $validated['priority'],
+            'job_id' => $data['job_id'] ?? null,
+            'subject' => $data['subject'],
+            'description' => $data['description'],
+            'priority' => $data['priority'],
             'status' => 'open',
         ]);
 
@@ -149,32 +107,27 @@ class CustomerDashboardController
 
         return redirect()
             ->route('customer.tickets.index')
-            ->with('success', "Ticket {$ticket->ticket_number} submitted successfully.");
+            ->with('success', 'Ticket submitted successfully.');
     }
 
-    /**
-     * Display the details of a single ticket owned by the customer.
-     */
     public function showTicket(Request $request, Ticket $ticket): View
     {
-        $this->ensureCustomerOwnsTicket($request, $ticket);
+        abort_if($ticket->customer_id !== $request->user()->id, 403);
 
-        $ticket->load(['job.jobStatus', 'job.employee:id,name']);
-
-        return view('dashboard.customer.tickets.show', [
-            'ticket' => $ticket,
+        $ticket->load([
+            'job.jobStatus',
+            'job.employee:id,name',
         ]);
+
+        return view('dashboard.customer.tickets.show', compact('ticket'));
     }
 
-    /**
-     * Close an existing ticket owned by the customer.
-     */
     public function closeTicket(Request $request, Ticket $ticket): RedirectResponse
     {
-        $this->ensureCustomerOwnsTicket($request, $ticket);
+        abort_if($ticket->customer_id !== $request->user()->id, 403);
 
         if ($ticket->isClosed()) {
-            return back()->with('success', 'This ticket is already closed.');
+            return back()->with('success', 'Ticket is already closed.');
         }
 
         $ticket->update(['status' => 'closed']);
@@ -187,13 +140,5 @@ class CustomerDashboardController
         return redirect()
             ->route('customer.tickets.show', $ticket)
             ->with('success', 'Ticket closed successfully.');
-    }
-
-    /**
-     * Abort with 403 if the ticket does not belong to the authenticated customer.
-     */
-    private function ensureCustomerOwnsTicket(Request $request, Ticket $ticket): void
-    {
-        abort_if($ticket->customer_id !== $request->user()->id, 403);
     }
 }

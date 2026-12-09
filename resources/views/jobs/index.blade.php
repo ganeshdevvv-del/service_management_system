@@ -3,7 +3,7 @@
         <header class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h2 class="text-2xl font-semibold">Jobs</h2>
-                <p class="text-sm text-gray-500">Create jobs, track pending work, and assign employees.</p>
+                <p class="text-sm text-gray-500">Create jobs & assign employees.</p>
             </div>
             <a href="{{ route('jobs.create-page') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">
                 Create job
@@ -74,11 +74,13 @@
                             <td class="p-3 capitalize">{{ $job->priority }}</td>
                             <td class="p-3">
                                 @if ($employees->isNotEmpty())
-                                    <form method="POST" action="{{ route('jobs.assign', $job) }}" class="flex items-center justify-center gap-2">
+                                    <form method="POST" action="{{ route('jobs.assign', $job) }}" 
+                                          class="flex items-center justify-center gap-2">
                                         @csrf
                                         @method('PATCH')
                                         <label class="sr-only" for="employee-{{ $job->id }}">Assign {{ $job->job_id }}</label>
-                                        <select id="employee-{{ $job->id }}" name="employee_id" class="rounded-lg border border-gray-300 px-2 py-2 text-sm">
+                                        <select id="employee-{{ $job->id }}" name="employee_id" 
+                                                class="rounded-lg border border-gray-300 px-2 py-2 text-sm">
                                             <option value="">Unassigned</option>
                                             @foreach ($employees as $employee)
                                                 <option value="{{ $employee->id }}" @selected((string) $job->employee_id === (string) $employee->id)>
@@ -86,7 +88,8 @@
                                                 </option>
                                             @endforeach
                                         </select>
-                                        <button type="submit" class="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                                        <button type="submit" 
+                                                class="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
                                             Save
                                         </button>
                                     </form>
@@ -98,7 +101,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="p-8 text-center text-gray-500">
-                                {{ $showingPending ? 'No pending jobs found.' : ($showingAssigned ? 'No assigned jobs found.' : 'No jobs found.') }}
+                               {{ $showingPending ? 'No pending jobs found.' : ($showingAssigned ? 'No assigned jobs found.' : 'No jobs found.') }}
                             </td>
                         </tr>
                     @endforelse

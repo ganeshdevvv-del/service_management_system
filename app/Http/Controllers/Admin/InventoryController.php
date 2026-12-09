@@ -2,8 +2,4 @@
 
 namespace App\Http\Controllers\Admin;
 
-
-class InventoryController
-{
-  //
-}
+class InventoryController {}

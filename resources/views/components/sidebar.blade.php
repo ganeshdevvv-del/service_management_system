@@ -7,19 +7,13 @@
     </div>
 
     <nav aria-label="Main navigation" class="flex-1 overflow-y-auto px-4 py-5">
-        @php($currentSection = null)
-
         @foreach ($links as $link)
-            @if (isset($link['section']) && $link['section'] !== $currentSection)
-                @php($currentSection = $link['section'])
+            @if (! empty($link['section']))
                 <p class="mb-3 mt-6 px-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                    {{ $currentSection }}
+                    {{ $link['section'] }}
                 </p>
             @endif
-
             <a href="{{ $link['href'] ?? route($link['route'], $link['parameters'] ?? []) }}"
-            
-               aria-current="{{ isset($link['route']) && request()->routeIs($link['route']) ? 'page' : 'false' }}"
                class="mb-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-gray-500 hover:bg-gray-50 hover:text-blue-600">
                 <span aria-hidden="true" class="w-5 text-center">{{ $link['icon'] ?? '' }}</span>
                 <span class="text-sm">{{ $link['name'] }}</span>

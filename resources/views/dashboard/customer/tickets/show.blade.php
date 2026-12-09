@@ -2,7 +2,7 @@
     <section class="mx-auto max-w-3xl space-y-6">
         <div>
             <a href="{{ route('customer.tickets.index') }}" class="text-sm text-blue-600 hover:underline">
-                ← Back to my tickets
+                <- Back to my tickets
             </a>
 
             <div class="mt-2 flex flex-wrap items-start justify-between gap-4">

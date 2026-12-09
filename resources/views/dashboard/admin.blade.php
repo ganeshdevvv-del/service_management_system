@@ -2,7 +2,6 @@
 
     <section class="space-y-6">
 
-        {{-- Page Header --}}
         <div>
             <h2 class="text-2xl font-semibold text-gray-900">
                 Admin Dashboard
@@ -12,7 +11,7 @@
             </p>
         </div>
 
-        {{-- Dashboard Statistics --}}
+        {{-- Summary cards --}}
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
             @foreach ([
@@ -24,23 +23,15 @@
                 ['title' => 'Low Stock', 'count' => $lowStockItems, 'info' => 'Five or fewer units'],
             ] as $stat)
 
-                <article class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-                    <p class="text-sm text-gray-500">{{ $stat['title'] }}</p>
-
-                    <p class="mt-1 text-2xl font-semibold text-gray-900">
-                        {{ is_numeric($stat['count']) ? number_format($stat['count']) : $stat['count'] }}
-                    </p>      
-                    <p class="mt-1 text-sm text-gray-500">
-                        {{ $stat['info'] }}
-                    </p>
+                <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                    <p class="text-sm font-medium text-gray-500">{{ $stat['title'] }}</p>
+                    <p class="mt-2 text-2xl font-semibold text-gray-900">{{ $stat['count'] }}</p>
+                    <p class="mt-1 text-sm text-gray-500">{{ $stat['info'] }}</p>
                 </article>
             @endforeach
         </div>
 
-        {{-- Recent Jobs and Activities --}}
-        <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
-
-            {{-- Recent Jobs --}}
+        <div class="grid grid-cols-1 gap-6">
             <section class="rounded-xl border border-gray-200 bg-white">
                 <h3 class="border-b p-4 font-semibold text-gray-900">
                     Recent Jobs
@@ -75,32 +66,6 @@
 
             </section>
 
-            {{-- Recent Activity --}}
-            <section class="rounded-xl border border-gray-200 bg-white">
-                <h3 class="border-b p-4 font-semibold text-gray-900">
-                    Recent Activity
-                </h3>
-                @forelse ($recentActivity as $activity)
-                    <div class="flex justify-between gap-4 border-b p-4">
-                        <div>
-                            <p class="text-sm text-gray-800">
-                                {{ $activity->action }}
-                            </p>
-                            <p class="text-xs text-gray-500">
-                                {{ $activity->user_name ?? 'System' }}
-                            </p>
-                        </div>
-                        <time class="text-xs text-gray-500">
-                            {{ \Illuminate\Support\Carbon::parse($activity->created_at)->diffForHumans() }}
-                        </time>
-                    </div>
-                @empty
-                    <p class="p-6 text-center text-sm text-gray-500">
-                        No recent activity.
-                    </p>
-
-                @endforelse
-            </section>
         </div>
     </section>
 </x-layout>

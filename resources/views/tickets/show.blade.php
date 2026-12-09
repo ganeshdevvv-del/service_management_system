@@ -23,7 +23,6 @@
                 </div>
             </div>
         </div>
-
         @if (session('success'))
             <p role="status" class="rounded-lg bg-green-50 p-3 text-green-800">
                 {{ session('success') }}
@@ -52,7 +51,6 @@
                     <p class="text-gray-800">{{ $ticket->customer?->phone ?: 'Not provided' }}</p>
                 </div>
             </div>
-
             <div>
                 <h3 class="text-sm font-medium text-gray-500">Description</h3>
                 <p class="mt-1 whitespace-pre-line text-gray-800">{{ $ticket->description }}</p>
@@ -79,7 +77,6 @@
                 </button>
             </form>
         </div>
-
         {{-- Linked Job or Create Job Action --}}
         <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             @if ($ticket->job)
@@ -106,7 +103,6 @@
                         <h3 class="font-semibold text-gray-900">No Service Job Linked</h3>
                         <p class="text-sm text-gray-500">Create a service job from this ticket request and optionally assign an employee.</p>
                     </div>
-
                     <a href="{{ route('tickets.create-job', $ticket) }}"
                        class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
                         Create Job for Ticket

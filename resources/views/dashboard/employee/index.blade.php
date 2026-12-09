@@ -17,19 +17,18 @@
             </p>
         @endif
 
-        <div class="flex gap-3">
-            <article class="min-w-0 flex-1 rounded-xl bg-white p-3 shadow-sm sm:p-5">
-                <p class="truncate text-xs text-gray-500 sm:text-sm">Assigned jobs</p>
-                <p class="mt-1 text-xl font-semibold sm:text-2xl">{{ $totalJobs }}</p>
-            </article>
-            <article class="min-w-0 flex-1 rounded-xl bg-white p-3 shadow-sm sm:p-5">
-                <p class="truncate text-xs text-gray-500 sm:text-sm">Pending jobs</p>
-                <p class="mt-1 text-xl font-semibold sm:text-2xl">{{ $pendingJobs }}</p>
-            </article>
-            <article class="min-w-0 flex-1 rounded-xl bg-white p-3 shadow-sm sm:p-5">
-                <p class="truncate text-xs text-gray-500 sm:text-sm">Available jobs</p>
-                <p class="mt-1 text-xl font-semibold sm:text-2xl">{{ $availableJobsCount }}</p>
-            </article>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            @foreach ([
+                ['title' => 'Assigned Jobs', 'count' => $totalJobs, 'info' => 'Jobs assigned to you'],
+                ['title' => 'Pending Jobs', 'count' => $pendingJobs, 'info' => 'Awaiting completion'],
+                ['title' => 'Available Jobs', 'count' => $availableJobsCount, 'info' => 'Ready to claim'],
+            ] as $stat)
+                <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                    <p class="text-sm font-medium text-gray-500">{{ $stat['title'] }}</p>
+                    <p class="mt-2 text-2xl font-semibold text-gray-900">{{ $stat['count'] }}</p>
+                    <p class="mt-1 text-sm text-gray-500">{{ $stat['info'] }}</p>
+                </article>
+            @endforeach
         </div>
 
         <section class="overflow-hidden rounded-xl bg-white p-4 shadow-sm sm:p-5">
