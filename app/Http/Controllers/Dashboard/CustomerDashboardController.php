@@ -48,14 +48,6 @@ class CustomerDashboardController
         $query = Ticket::where('customer_id', $customerId)
             ->with('job:id,job_id,title');
 
-        if (! empty($filters['status'])) {
-            $query->where('status', $filters['status']);
-        }
-
-        if (! empty($filters['priority'])) {
-            $query->where('priority', $filters['priority']);
-        }
-
         return view('dashboard.customer.tickets.index', [
             'tickets' => $query->latest()->paginate(10)->withQueryString(),
             'statusFilter' => $filters['status'] ?? null,
@@ -140,5 +132,7 @@ class CustomerDashboardController
         return redirect()
             ->route('customer.tickets.show', $ticket)
             ->with('success', 'Ticket closed successfully.');
-    }
+   
+         }
+         
 }

@@ -10,7 +10,7 @@
                 {{ session('success') }}
             </p>
         @endif
-
+        
         @if ($errors->any())
             <p role="alert" class="rounded-lg bg-red-50 p-3 text-red-700">
                 {{ $errors->first() }}
@@ -18,7 +18,9 @@
         @endif
 
         {{-- Status Tabs --}}
-        <nav aria-label="Ticket status filters" class="flex flex-wrap gap-6 border-b border-gray-200">
+        <nav aria-label="Ticket status filters" 
+        class="flex flex-wrap gap-6 border-b border-gray-200">
+
             <a href="{{ route('tickets.index', array_filter(['priority' => $priorityFilter])) }}"
                @class([
                    'border-b-2 px-2 py-3 text-sm',

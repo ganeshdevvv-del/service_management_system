@@ -14,7 +14,11 @@
                 </p>
             @endif
             <a href="{{ $link['href'] ?? route($link['route'], $link['parameters'] ?? []) }}"
-               class="mb-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-gray-500 hover:bg-gray-50 hover:text-blue-600">
+               @class([
+                   'mb-1 flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-gray-50 hover:text-blue-600',
+                   'border-b-2 border-blue-600 text-blue-600' => isset($link['route']) && request()->routeIs($link['route']),
+                   'text-gray-500' => ! isset($link['route']) || ! request()->routeIs($link['route']),
+               ])>
                 <span aria-hidden="true" class="w-5 text-center">{{ $link['icon'] ?? '' }}</span>
                 <span class="text-sm">{{ $link['name'] }}</span>
             </a>

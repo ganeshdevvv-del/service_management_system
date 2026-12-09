@@ -27,7 +27,7 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             @foreach ([
                 ['title' => 'Total Tickets', 'count' => $totalTickets, 'info' => 'All your ticket requests'],
-                ['title' => 'Resolved / Closed', 'count' => $resolvedTickets, 'info' => 'Completed ticket requests'],
+                ['title' => 'Closed Tickets', 'count' => $resolvedTickets, 'info' => 'Completed ticket requests'],
                 ['title' => 'Active Service Jobs', 'count' => $activeJobsCount, 'info' => 'Jobs still in progress'],
             ] as $stat)
                 <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
