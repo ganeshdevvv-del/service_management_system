@@ -33,6 +33,26 @@
                 <textarea name="address" rows="3" class="input-field">{{ old('address', $user->address ?? '') }}</textarea>
                 @error('address') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
             </label>
+
+            <label class="block text-sm font-medium text-gray-700">Department (for employees)
+                <input name="department" value="{{ old('department', $user->department ?? '') }}" maxlength="150" class="input-field">
+                @error('department') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
+            </label>
+
+            <label class="block text-sm font-medium text-gray-700">Designation (for employees)
+                <input name="designation" value="{{ old('designation', $user->designation ?? '') }}" maxlength="150" class="input-field">
+                @error('designation') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
+            </label>
+
+            <label class="block text-sm font-medium text-gray-700">Company Name (for suppliers)
+                <input name="company_name" value="{{ old('company_name', $user->company_name ?? '') }}" maxlength="150" class="input-field">
+                @error('company_name') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
+            </label>
+
+            <label class="block text-sm font-medium text-gray-700 sm:col-span-2">Notes
+                <textarea name="notes" rows="2" class="input-field">{{ old('notes', $user->notes ?? '') }}</textarea>
+                @error('notes') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
+            </label>
         </div>
     </section>
 

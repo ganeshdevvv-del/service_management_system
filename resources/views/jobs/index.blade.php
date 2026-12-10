@@ -66,7 +66,7 @@
                     @forelse ($jobs as $job)
                         <tr class="border-t">
                             <td class="p-3">
-                                <p class="font-medium text-gray-900">{{ $job->title }}</p>
+                                <span class="font-medium">{{ $job->title }}</span>
                                 <p class="text-sm text-gray-500">{{ $job->job_id }}</p>
                             </td>
                             <td class="p-3">{{ $job->customer?->name ?? 'Unknown customer' }}</td>

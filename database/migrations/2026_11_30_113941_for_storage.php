@@ -9,30 +9,34 @@ return new class extends Migration
     public function up(): void
     {
         // Inventory Table
-        Schema::create('inventory', function (Blueprint $table) {
-            $table->id();
+        if (! Schema::hasTable('inventory')) {
+            Schema::create('inventory', function (Blueprint $table) {
+                $table->id();
 
-            $table->foreignId('product_id')
-                ->constrained('product')
-                ->restrictOnDelete();
+                $table->foreignId('product_id')
+                    ->constrained('product')
+                    ->restrictOnDelete();
 
-            $table->unsignedInteger('quantity')->default(0);
+                $table->unsignedInteger('quantity')->default(0);
 
-            $table->timestamps();
-        });
+                $table->timestamps();
+            });
+        }
 
         // Activity Logs Table
-        Schema::create('activity_logs', function (Blueprint $table) {
-            $table->id();
+        if (! Schema::hasTable('activity_logs')) {
+            Schema::create('activity_logs', function (Blueprint $table) {
+                $table->id();
 
-            $table->foreignId('user_id')
-                ->nullable()
-                ->constrained('users')
-                ->nullOnDelete();
+                $table->foreignId('user_id')
+                    ->nullable()
+                    ->constrained('users')
+                    ->nullOnDelete();
 
-            $table->text('action');
-            $table->timestamps();
-        });
+                $table->text('action');
+                $table->timestamps();
+            });
+        }
     }
 
     public function down(): void

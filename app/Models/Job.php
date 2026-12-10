@@ -5,10 +5,30 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['job_id', 'customer_id', 'employee_id', 'title', 'description', 'priority', 'status'])]
+#[Fillable([
+    'job_id',
+    'customer_id',
+    'employee_id',
+    'title',
+    'description',
+    'priority',
+    'status',
+    'start_date',
+    'expected_completion_date',
+    'internal_notes',
+])]
 class Job extends Model
 {
+    protected function casts(): array
+    {
+        return [
+            'start_date' => 'date',
+            'expected_completion_date' => 'date',
+        ];
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'customer_id');
@@ -22,6 +42,11 @@ class Job extends Model
     public function jobStatus(): BelongsTo
     {
         return $this->belongsTo(JobStatus::class, 'status');
+    }
+
+    public function histories(): HasMany
+    {
+        return $this->hasMany(JobHistory::class, 'job_id')->latest();
     }
 
     /**

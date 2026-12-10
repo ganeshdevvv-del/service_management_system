@@ -10,8 +10,10 @@ return [
         // ['name' => 'Dashboard', 'route' => 'supplier.dashboard', 'icon' => '▦', ],
         ['name' => 'Tickets', 'route' => 'tickets.index', 'icon' => '◇'],
         ['name' => 'Jobs', 'route' => 'jobs.page', 'icon' => '▣'],
-        ['name' => 'Orders', 'href' => '#', 'icon' => '▤'],
-        ['name' => 'Order List', 'route' => 'admin.orders.index', 'icon' => '☷'],
+        ['name' => 'Customers', 'route' => 'customers.index', 'icon' => '♧'],
+        ['name' => 'Employees', 'route' => 'employees.index', 'icon' => '♙'],
+        ['name' => 'Suppliers', 'route' => 'suppliers.index', 'icon' => '♧'],
+        ['name' => 'Purchase Orders', 'route' => 'admin.orders.index', 'icon' => '☷'],
         ['name' => 'Products', 'route' => 'admin.products.index', 'icon' => '□'],
         ['name' => 'Inventory', 'route' => 'admin.inventory.index', 'icon' => '▦'],
         ['name' => 'Activity Log', 'route' => 'admin.activity-log.index', 'icon' => '📄'],
@@ -32,5 +34,6 @@ return [
     ],
     'supplier' => [
         ['name' => 'Dashboard', 'route' => 'supplier.dashboard', 'icon' => '▦', 'section' => 'Main Menu'],
+        ['name' => 'Purchase Orders', 'route' => 'admin.orders.index', 'icon' => '☷'],
     ],
 ];

@@ -7,74 +7,141 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\TicketController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\Dashboard\AdminDashboardController;
 use App\Http\Controllers\Dashboard\CustomerDashboardController;
 use App\Http\Controllers\Dashboard\EmployeeDashboardController;
 use App\Http\Controllers\Dashboard\ManagerDashboardController;
 use App\Http\Controllers\Dashboard\SupplierDashboardController;
+use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
 
+// ROOT
 Route::redirect('/', '/login');
-Route::get('/login', [LoginController::class, 'index'])->name('login');
-Route::post('/login', [LoginController::class, 'authenticate'])->name('login.submit');
 
-// check the page authedications
-Route::middleware('auth')->group(function () {
+// AUTHENTICATED ROUTES
+Route::middleware('auth')->group(function (): void {
+
+    // Logout
     Route::post('/logout', [LogoutController::class, 'logout'])->name('logout');
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
-    Route::middleware('role:admin')->name('admin.')->group(function () {
-        Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
-        Route::get('/admin/activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
-        Route::get('/admin/managers', [UserController::class, 'employees'])->name('managers');
-        Route::resource('users', UserController::class);
-        Route::apiResource('orders', OrderController::class);
-        Route::resource('products', ProductController::class);
-        Route::patch('products/{product}/status', [ProductController::class, 'toggleStatus'])->name('products.toggle-status');
-        Route::patch('products/{product}/stock', [ProductController::class, 'updateStock'])->name('products.update-stock');
-        Route::apiResource('inventory', InventoryController::class);
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+
+    Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+
+    // ADMIN & MANAGER ROUTES
+    Route::middleware('role:admin,manager')->group(function (): void {
+
+        Route::get('/manager/dashboard', [ManagerDashboardController::class, 'index'])
+            ->middleware('role:manager')->name('manager.dashboard');
+        Route::get('/manager/team', [UserController::class, 'employees'])->middleware('role:manager')->name('manager.team');
+        Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
+        Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
+        Route::patch('/tickets/{ticket}/status', [TicketController::class, 'updateStatus'])->name('tickets.status');
+        Route::get('/tickets/{ticket}/create-job', [TicketController::class, 'createJob'])->name('tickets.create-job');
+        Route::post('/tickets/{ticket}/create-job', [TicketController::class, 'storeJob'])->name('tickets.store-job');
+
+        // Job Management
+        Route::middleware('job')->group(function (): void {
+            Route::get('/jobs', [JobManagementController::class, 'index'])->name('jobs.page');
+            Route::get('/jobs/create', [JobManagementController::class, 'create'])->name('jobs.create-page');
+            Route::post('/jobs', [JobManagementController::class, 'store'])->name('jobs.store-page');
+            Route::patch('/jobs/{job}/assign', [JobManagementController::class, 'assign'])->name('jobs.assign');
+            Route::patch('/jobs/{job}/status', [JobManagementController::class, 'updateStatus'])->name('jobs.status');
+        });
     });
 
-    Route::middleware('role:admin,manager')->prefix('tickets')->name('tickets.')->group(function () {
-        Route::get('/', [TicketController::class, 'index'])->name('index');
-        Route::get('/{ticket}', [TicketController::class, 'show'])->name('show');
-        Route::patch('/{ticket}/status', [TicketController::class, 'updateStatus'])->name('status');
-        Route::get('/{ticket}/create-job', [TicketController::class, 'createJob'])->name('create-job');
-        Route::post('/{ticket}/create-job', [TicketController::class, 'storeJob'])->name('store-job');
+    // ADMIN ROUTES
+    Route::middleware('role:admin')
+        ->prefix('admin')
+        ->name('admin.')
+        ->group(function (): void {
+
+            Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+            Route::get('/activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
+            Route::get('/team/employees', [UserController::class, 'employees'])->name('employees');
+            Route::resource('users', UserController::class);
+            Route::patch('/users/{user}/status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
+            Route::resource('products', ProductController::class);
+            Route::patch('/products/{product}/status', [ProductController::class, 'toggleStatus'])->name('products.toggle-status');
+            Route::patch('/products/{product}/stock', [ProductController::class, 'updateStock'])->name('products.update-stock');
+            Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+        });
+
+    // ADMIN MANAGEMENT ROUTES
+    Route::middleware('role:admin')
+        ->prefix('admin')
+        ->group(function (): void {
+
+            Route::resource('customers', CustomerController::class);
+            Route::resource('employees', EmployeeController::class);
+            Route::patch('/employees/{employee}/status', [EmployeeController::class, 'toggleStatus'])
+                ->name('employees.toggle-status');
+            Route::resource('suppliers', SupplierController::class);
+            Route::patch('/suppliers/{supplier}/status', [SupplierController::class, 'toggleStatus'])
+                ->name('suppliers.toggle-status');
+        });
+
+    // ORDER ROUTES
+    Route::middleware('role:admin,supplier')->group(function (): void {
+        Route::get('/orders', [OrderController::class, 'index'])->name('admin.orders.index');
+        Route::get('/orders/create', [OrderController::class, 'create'])
+            ->middleware('role:admin')
+            ->name('admin.orders.create');
+        Route::get('/orders/{order}', [OrderController::class, 'show'])->name('admin.orders.show');
+        Route::patch('/orders/{order}/approve', [OrderController::class, 'approve'])
+            ->middleware('role:supplier')
+            ->name('admin.orders.approve');
     });
 
-    Route::middleware('job')->group(function () {
-        Route::get('jobs', [JobManagementController::class, 'index'])->name('jobs.page');
-        Route::get('jobs/create', [JobManagementController::class, 'create'])->name('jobs.create-page');
-        Route::post('jobs', [JobManagementController::class, 'store'])->name('jobs.store-page');
-        Route::patch('jobs/{job}/assign', [JobManagementController::class, 'assign'])->name('jobs.assign');
+    Route::middleware('role:admin')->group(function (): void {
+        Route::post('/orders', [OrderController::class, 'store'])->name('admin.orders.store');
+        Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('admin.orders.status');
+        Route::post('/orders/{order}/receive', [OrderController::class, 'receive'])->name('admin.orders.receive');
     });
 
-    Route::middleware('role:employee')->group(function () {
-        Route::get('/employee/dashboard', [EmployeeDashboardController::class, 'index'])->name('employee.dashboard');
-        Route::get('/employee/jobs', [EmployeeDashboardController::class, 'jobs'])->name('employee.jobs.index');
-        Route::get('/employee/jobs/{job}', [EmployeeDashboardController::class, 'show'])->name('employee.jobs.show');
-        Route::post('/employee/jobs/{job}/claim', [EmployeeDashboardController::class, 'claimJob'])->name('employee.jobs.claim');
-        Route::delete('/employee/jobs/{job}/assignment', [EmployeeDashboardController::class, 'unassignJob'])->name('employee.jobs.unassign');
-        Route::patch('/employee/jobs/{job}/status', [EmployeeDashboardController::class, 'updateStatus'])->name('employee.jobs.status');
+    // EMPLOYEE ROUTES
+    Route::middleware('role:employee')
+        ->prefix('employee')
+        ->name('employee.')
+        ->group(function (): void {
+            Route::get('/dashboard', [EmployeeDashboardController::class, 'index'])
+                ->name('dashboard');
+            Route::get('/jobs', [EmployeeDashboardController::class, 'jobs'])
+                ->name('jobs.index');
+            Route::post('/jobs/{job}/claim', [EmployeeDashboardController::class, 'claimJob'])
+                ->name('jobs.claim');
+            Route::delete('/jobs/{job}/assignment', [EmployeeDashboardController::class, 'unassignJob'])
+                ->name('jobs.unassign');
+            Route::patch('/jobs/{job}/status', [EmployeeDashboardController::class, 'updateStatus'])
+                ->name('jobs.status');
+        });
+
+    // CUSTOMER ROUTES
+    Route::middleware('role:customer')
+        ->prefix('customer')
+        ->name('customer.')
+        ->group(function (): void {
+
+            Route::get('/dashboard', [CustomerDashboardController::class, 'index'])->name('dashboard');
+            Route::get('/tickets', [CustomerDashboardController::class, 'tickets'])->name('tickets.index');
+            Route::get('/tickets/create', [CustomerDashboardController::class, 'createTicket'])->name('tickets.create');
+            Route::post('/tickets', [CustomerDashboardController::class, 'storeTicket'])->name('tickets.store');
+            Route::get('/tickets/{ticket}', [CustomerDashboardController::class, 'showTicket'])->name('tickets.show');
+            Route::patch('/tickets/{ticket}/close', [CustomerDashboardController::class, 'closeTicket'])->name('tickets.close');
+        });
+
+    // SUPPLIER ROUTES
+    Route::middleware('role:supplier')->group(function (): void {
+        Route::get('/supplier/dashboard', [SupplierDashboardController::class, 'index'])
+            ->name('supplier.dashboard');
     });
 
-    Route::middleware('role:manager')->group(function () {
-        Route::get('/manager/dashboard', [ManagerDashboardController::class, 'index'])->name('manager.dashboard');
-        Route::get('/manager/team', [UserController::class, 'employees'])->name('manager.team');
-    });
-
-    Route::middleware('role:customer')->prefix('customer')->name('customer.')->group(function () {
-        Route::get('/dashboard', [CustomerDashboardController::class, 'index'])->name('dashboard');
-        Route::get('/tickets', [CustomerDashboardController::class, 'tickets'])->name('tickets.index');
-        Route::get('/tickets/create', [CustomerDashboardController::class, 'createTicket'])->name('tickets.create');
-        Route::post('/tickets', [CustomerDashboardController::class, 'storeTicket'])->name('tickets.store');
-        Route::get('/tickets/{ticket}', [CustomerDashboardController::class, 'showTicket'])->name('tickets.show');
-        Route::patch('/tickets/{ticket}/close', [CustomerDashboardController::class, 'closeTicket'])->name('tickets.close');
-    });
 });
-
-Route::get('/supplier/dashboard', [SupplierDashboardController::class, 'index'])
-    ->middleware('role:supplier')
-    ->name('supplier.dashboard');

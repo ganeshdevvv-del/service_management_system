@@ -29,6 +29,7 @@ class ProductController
             ->when($filters['search'] ?? null, function (Builder $query, string $search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->where('product_name', 'like', "%{$search}%")
+                        ->orWhere('sku', 'like', "%{$search}%")
                         ->orWhere('description', 'like', "%{$search}%");
                 });
             })
@@ -46,6 +47,7 @@ class ProductController
             ->value('total_value');
 
         $products = $productsQuery->paginate(10)->withQueryString();
+        $sidebarLinks = $this->sidebarLinks($request);
 
         return view('products.index', compact(
             'products',
@@ -53,15 +55,18 @@ class ProductController
             'availableProducts',
             'totalStockValue',
             'filters',
+            'sidebarLinks',
         ));
     }
 
     /**
      * Show the form for creating a new product.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('products.create');
+        return view('products.create', [
+            'sidebarLinks' => $this->sidebarLinks($request),
+        ]);
     }
 
     /**
@@ -78,7 +83,9 @@ class ProductController
         $product = DB::transaction(function () use ($request, $data, $quantity, $imagePath): Product {
             $product = Product::create([
                 'product_name' => $data['product_name'],
+                'sku' => $data['sku'] ?? null,
                 'price' => $data['price'],
+                'cost_price' => $data['cost_price'] ?? 0,
                 'description' => $data['description'] ?? null,
                 'status' => (int) $data['status'],
                 'image' => $imagePath,
@@ -87,6 +94,7 @@ class ProductController
             Inventory::create([
                 'product_id' => $product->id,
                 'quantity' => $quantity,
+                'min_stock_level' => 5,
             ]);
 
             $this->logAction($request, "Created product {$product->product_name} (Stock: {$quantity})");
@@ -102,24 +110,26 @@ class ProductController
     /**
      * Display details and stock controls for a single product.
      */
-    public function show(Product $product): View
+    public function show(Request $request, Product $product): View
     {
         $product->load('inventory')->loadCount('purchaseOrderItems');
 
         return view('products.show', [
             'product' => $product,
+            'sidebarLinks' => $this->sidebarLinks($request),
         ]);
     }
 
     /**
      * Show the form for editing an existing product.
      */
-    public function edit(Product $product): View
+    public function edit(Request $request, Product $product): View
     {
         $product->load('inventory');
 
         return view('products.edit', [
             'product' => $product,
+            'sidebarLinks' => $this->sidebarLinks($request),
         ]);
     }
 
@@ -128,14 +138,16 @@ class ProductController
      */
     public function update(Request $request, Product $product): RedirectResponse
     {
-        $data = $this->validateProduct($request, true);
+        $data = $this->validateProduct($request, true, $product->id);
         $quantity = (int) $data['quantity'];
         $imagePath = $this->resolveUpdatedImage($request, $product, ! empty($data['remove_image']));
 
         DB::transaction(function () use ($request, $product, $data, $quantity, $imagePath): void {
             $product->update([
                 'product_name' => $data['product_name'],
+                'sku' => $data['sku'] ?? null,
                 'price' => $data['price'],
+                'cost_price' => $data['cost_price'] ?? 0,
                 'description' => $data['description'] ?? null,
                 'status' => (int) $data['status'],
                 'image' => $imagePath,
@@ -232,11 +244,13 @@ class ProductController
      *
      * @return array<string, mixed>
      */
-    private function validateProduct(Request $request, bool $isUpdate = false): array
+    private function validateProduct(Request $request, bool $isUpdate = false, ?int $productId = null): array
     {
         $rules = [
             'product_name' => ['required', 'string', 'max:150'],
+            'sku' => ['nullable', 'string', 'max:100', Rule::unique('product', 'sku')->ignore($productId)],
             'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'cost_price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             'description' => ['nullable', 'string', 'max:2000'],
             'status' => ['required', Rule::in([Product::STATUS_AVAILABLE, Product::STATUS_OUT_OF_STOCK])],
             'quantity' => ['required', 'integer', 'min:0'],
@@ -281,5 +295,15 @@ class ProductController
             'user_id' => $request->user()?->id,
             'action' => $action,
         ]);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function sidebarLinks(Request $request): array
+    {
+        $role = strtolower(trim($request->user()?->role?->name ?? 'admin'));
+
+        return config("sidebars.{$role}", config('sidebars.admin'));
     }
 }

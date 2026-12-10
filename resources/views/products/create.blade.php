@@ -1,4 +1,4 @@
-<x-layout title="Add Product" :sidebar-links="config('sidebars.admin')">
+<x-layout title="Add Product" :sidebar-links="$sidebarLinks ?? config('sidebars.admin')">
     <section class="mx-auto max-w-3xl rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
         <a href="{{ route('admin.products.index') }}" class="text-sm text-blue-600 hover:underline">
             &larr; Back to products

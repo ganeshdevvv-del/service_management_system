@@ -38,6 +38,17 @@
                 </div>
             </div>
 
+            <div class="grid gap-4 sm:grid-cols-2">
+                <label class="block text-sm font-medium">Start date
+                    <input type="date" name="start_date" value="{{ old('start_date') }}" class="mt-1 w-full rounded-lg border p-2">
+                    @error('start_date') <span class="text-red-600">{{ $message }}</span> @enderror
+                </label>
+                <label class="block text-sm font-medium">Expected completion
+                    <input type="date" name="expected_completion_date" value="{{ old('expected_completion_date') }}" class="mt-1 w-full rounded-lg border p-2">
+                    @error('expected_completion_date') <span class="text-red-600">{{ $message }}</span> @enderror
+                </label>
+            </div>
+
             <div>
                 <label>Job Title</label>
                 <input type="text" name="title" value="{{ old('title') }}"
@@ -80,6 +91,24 @@
                     @error('status') <p class="text-red-500">{{ $message }}</p> @enderror
                 </div>
 
+            </div>
+
+            <div>
+                <label for="employee_id" class="block text-sm font-medium">Assign employee</label>
+                <select id="employee_id" name="employee_id" class="mt-1 w-full rounded-lg border p-2">
+                    <option value="">Unassigned</option>
+                    @foreach ($employees as $employee)
+                        <option value="{{ $employee->id }}" @selected((string) old('employee_id') === (string) $employee->id)>{{ $employee->name }}</option>
+                    @endforeach
+                </select>
+                @error('employee_id') <p class="text-red-500">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium">Internal notes
+                    <textarea name="internal_notes" rows="3" class="mt-1 w-full rounded-lg border p-2">{{ old('internal_notes') }}</textarea>
+                    @error('internal_notes') <span class="text-red-600">{{ $message }}</span> @enderror
+                </label>
             </div>
 
             <div class="flex gap-3 border-t pt-4">

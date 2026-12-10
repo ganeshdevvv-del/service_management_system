@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['product_id', 'quantity'])]
+#[Fillable(['product_id', 'quantity', 'min_stock_level'])]
 class Inventory extends Model
 {
     protected $table = 'inventory';
@@ -20,6 +20,7 @@ class Inventory extends Model
     {
         return [
             'quantity' => 'integer',
+            'min_stock_level' => 'integer',
         ];
     }
 
@@ -29,5 +30,10 @@ class Inventory extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'product_id');
+    }
+
+    public function isLowStock(): bool
+    {
+        return (int) $this->quantity <= (int) ($this->min_stock_level ?? 5);
     }
 }

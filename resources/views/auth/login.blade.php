@@ -6,6 +6,12 @@
 
     <h2 class="mb-6 text-center text-xl font-semibold text-gray-900">Login to your account</h2>
 
+    @if (session('status'))
+        <div role="status" class="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">
+            {{ session('status') }}
+        </div>
+    @endif
+
     @if ($errors->any())
         <div role="alert" class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
             {{ $errors->first() }}

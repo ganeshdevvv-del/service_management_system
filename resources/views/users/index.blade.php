@@ -6,8 +6,11 @@
         {{-- Header --}}
         <div class="flex items-center justify-between">
             <div>
-                <h2 class="text-2xl font-semibold">{{ $employeesOnly ? ($teamRole === 'manager' ? 'Managers' : 'Employees') : 'Users' }}</h2>
-                <p class="text-sm text-gray-500">{{ $employeesOnly ? 'View team accounts.' : 'Manage users and their roles.' }}</p>
+                <h2 class="text-2xl font-semibold">{{ $employeesOnly ? ($teamRole === 'manager' ? 'Managers' : 'Employees') : 'All Users' }}</h2>
+                <p class="text-sm text-gray-500">
+                    {{ $employeesOnly ? 'View team accounts.' : 'Search accounts, review roles, and manage access.' }}
+                    <span class="ml-1 font-medium text-gray-700">{{ number_format($users->total()) }} {{ $users->total() === 1 ? 'account' : 'accounts' }}</span>
+                </p>
             </div>
 
             @if ($canManageUsers ?? true)
@@ -29,6 +32,12 @@
             <p class="rounded-lg bg-red-50 p-3 text-red-800">
                 {{ session('error') }}
             </p>
+        @endif
+
+        @if ($errors->any())
+            <div role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                <p>{{ $errors->first() }}</p>
+            </div>
         @endif
 
         @if ($employeesOnly)
@@ -103,9 +112,8 @@
 
                 <thead class="bg-gray-100">
                     <tr>
-                        <th class="p-3">Name</th>
-                        <th class="p-3">Email</th>
-                        <th class="p-3">Role</th>
+                        <th class="p-3 text-left">User</th>
+                        <th class="p-3 text-left">Role</th>
                         <th class="p-3">Phone</th>
                         <th class="p-3">Status</th>
                         @if ($canManageUsers ?? true)
@@ -118,39 +126,63 @@
                     @forelse ($users as $user)
                         <tr class="border-t">
 
-                            <td class="p-3">{{ $user->name }}</td>
-                            <td class="p-3">{{ $user->email }}</td>
-                            <td class="p-3">{{ $user->role?->name ?? 'Unassigned' }}</td>
+                            <td class="p-3 text-left">
+                                <div class="flex items-center gap-3">
+                                    @if ($user->profileImageUrl())
+                                        <img src="{{ $user->profileImageUrl() }}" alt="" class="h-10 w-10 rounded-full object-cover">
+                                    @else
+                                        <span aria-hidden="true" class="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 font-semibold text-blue-700">{{ strtoupper(substr($user->name, 0, 1)) }}</span>
+                                    @endif
+                                    <div class="min-w-0">
+                                        <p class="truncate font-medium text-gray-900">{{ $user->name }}</p>
+                                        <p class="truncate text-sm text-gray-500">{{ $user->email }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="p-3 text-left">{{ $user->role?->name ?? 'Unassigned' }}</td>
                             <td class="p-3">{{ $user->phone ?: 'Not provided' }}</td>
 
                             <td class="p-3">
-                                <span class="rounded-full px-3 py-1 text-sm
-                                    {{ $user->status == 1
-                                        ? 'bg-green-100 text-green-700'
-                                        : 'bg-red-100 text-red-700' }}">
-                                    {{ $user->status == 1 ? 'Active' : 'Inactive' }}
-                                </span>
+                                @if (($canManageUsers ?? true) && $user->id !== auth()->id())
+                                    <form method="POST" action="{{ route('admin.users.toggle-status', $user) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" @class([
+                                            'rounded-full px-3 py-1 text-sm transition hover:ring-2 hover:ring-offset-1',
+                                            'bg-green-100 text-green-700 hover:ring-green-300' => $user->status == 1,
+                                            'bg-red-100 text-red-700 hover:ring-red-300' => $user->status != 1,
+                                        ]) aria-label="{{ $user->status == 1 ? 'Set ' . $user->name . ' inactive' : 'Set ' . $user->name . ' active' }}">
+                                            {{ $user->status == 1 ? 'Active' : 'Inactive' }}
+                                        </button>
+                                    </form>
+                                @else
+                                    <span @class([
+                                        'rounded-full px-3 py-1 text-sm',
+                                        'bg-green-100 text-green-700' => $user->status == 1,
+                                        'bg-red-100 text-red-700' => $user->status != 1,
+                                    ])>
+                                        {{ $user->status == 1 ? 'Active' : 'Inactive' }}
+                                    </span>
+                                @endif
                             </td>
 
                             @if ($canManageUsers ?? true)
                                 <td class="p-3">
-                                    <div class="flex justify-center gap-2">
+                                    <div class="flex flex-wrap items-center justify-center gap-5">
 
                                     <a href="{{ route('admin.users.show', $user) }}"
-                                       class="text-blue-600">View</a>
+                                       class="text-blue-600 hover:underline">View</a>
 
                                     <a href="{{ route('admin.users.edit', $user) }}"
-                                       class="text-blue-600">Edit</a>
+                                       class="text-blue-600 hover:underline">Edit</a>
 
                                     <form method="POST"
                                           action="{{ route('admin.users.destroy', $user) }}"
-                                          onsubmit="return confirm('Delete this user?')">
-
+                                          onsubmit="return confirm('Delete this user account?')">
+                                        @csrf
                                         @method('DELETE')
 
-                                        <button type="submit" class="text-red-600">
-                                            Delete
-                                        </button>
+                                        <button type="submit" class="text-red-600 hover:underline">Delete</button>
                                     </form>
                                     </div>
                                 </td>
@@ -166,6 +198,8 @@
                 </tbody>
             </table>
         </div>
+
+        {{ $users->links() }}
     </section>
 
 </x-layout>

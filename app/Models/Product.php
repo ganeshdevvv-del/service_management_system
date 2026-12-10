@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['product_name', 'price', 'description', 'status', 'image'])]
+#[Fillable(['product_name', 'sku', 'price', 'cost_price', 'description', 'status', 'image'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -37,6 +37,7 @@ class Product extends Model
     {
         return [
             'price' => 'decimal:2',
+            'cost_price' => 'decimal:2',
             'status' => 'integer',
         ];
     }
@@ -79,6 +80,11 @@ class Product extends Model
     public function stockQuantity(): int
     {
         return (int) ($this->inventory?->quantity ?? 0);
+    }
+
+    public function minStockLevel(): int
+    {
+        return (int) ($this->inventory?->min_stock_level ?? 5);
     }
 
     /**

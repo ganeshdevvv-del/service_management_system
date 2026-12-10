@@ -18,7 +18,20 @@
             </label>
 
             <label class="block text-sm font-medium text-gray-700">
-                Price (₹)
+                SKU / Product Code
+                <input type="text"
+                       name="sku"
+                       value="{{ old('sku', $product->sku ?? '') }}"
+                       maxlength="100"
+                       placeholder="e.g. PART-001"
+                       class="input-field">
+                @error('sku')
+                    <span class="mt-1 block text-sm text-red-600">{{ $message }}</span>
+                @enderror
+            </label>
+
+            <label class="block text-sm font-medium text-gray-700">
+                Unit Price (₹)
                 <input type="number"
                        name="price"
                        step="0.01"
@@ -27,6 +40,19 @@
                        required
                        class="input-field">
                 @error('price')
+                    <span class="mt-1 block text-sm text-red-600">{{ $message }}</span>
+                @enderror
+            </label>
+
+            <label class="block text-sm font-medium text-gray-700">
+                Cost Price (₹)
+                <input type="number"
+                       name="cost_price"
+                       step="0.01"
+                       min="0"
+                       value="{{ old('cost_price', $product->cost_price ?? 0) }}"
+                       class="input-field">
+                @error('cost_price')
                     <span class="mt-1 block text-sm text-red-600">{{ $message }}</span>
                 @enderror
             </label>

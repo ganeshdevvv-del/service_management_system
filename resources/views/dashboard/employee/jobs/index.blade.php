@@ -93,10 +93,9 @@
                             <span>{{ ucfirst($job->priority) }} Priority</span>
                         </div>
 
-                        <a href="{{ route('employee.jobs.show', $job) }}"
-                           class="rounded-lg bg-blue-600 px-4 py-2 text-white">
-                            Edit
-                        </a>
+                        <span class="text-sm text-gray-600">
+                            {{ ucfirst($job->priority) }} Priority
+                        </span>
 
                     </div>
 

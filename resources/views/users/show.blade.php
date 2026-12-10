@@ -7,8 +7,8 @@
 
             <div class="flex items-center gap-4">
 
-                @if ($user->profile)
-                    <img src="{{ asset($user->profile) }}"
+                @if ($user->profileImageUrl())
+                    <img src="{{ $user->profileImageUrl() }}"
                          alt="{{ $user->name }}"
                          class="h-16 w-16 rounded-full object-cover">
                 @else
@@ -53,13 +53,34 @@
 
             <div>
                 <p class="text-sm text-gray-500">Status</p>
-                <p>{{ $user->status ? 'Active' : 'Inactive' }}</p>
+                <p>{{ (int) $user->status === 1 ? 'Active' : 'Inactive' }}</p>
             </div>
 
             <div>
                 <p class="text-sm text-gray-500">Address</p>
                 <p>{{ $user->address ?? 'Not provided' }}</p>
             </div>
+
+            @if ($user->department || $user->designation)
+                <div>
+                    <p class="text-sm text-gray-500">Department / Designation</p>
+                    <p>{{ $user->department ?: '—' }} / {{ $user->designation ?: '—' }}</p>
+                </div>
+            @endif
+
+            @if ($user->company_name)
+                <div>
+                    <p class="text-sm text-gray-500">Company Name</p>
+                    <p>{{ $user->company_name }}</p>
+                </div>
+            @endif
+
+            @if ($user->notes)
+                <div class="sm:col-span-2">
+                    <p class="text-sm text-gray-500">Notes</p>
+                    <p>{{ $user->notes }}</p>
+                </div>
+            @endif
 
         </div>
 
