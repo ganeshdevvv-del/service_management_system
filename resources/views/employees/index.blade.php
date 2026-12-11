@@ -38,7 +38,6 @@
                 <thead class="bg-gray-50 text-sm text-gray-600">
                     <tr>
                         <th class="p-4">Name</th>
-                        <th class="p-4">Department &amp; Designation</th>
                         <th class="p-4">Contact</th>
                         <th class="p-4">Status</th>
                         <th class="p-4 text-right">Actions</th>
@@ -48,10 +47,6 @@
                     @forelse ($employees as $employee)
                         <tr class="border-t">
                             <td class="p-4 font-medium text-gray-900">{{ $employee->name }}</td>
-                            <td class="p-4 text-sm text-gray-600">
-                                <p>{{ $employee->designation ?: '—' }}</p>
-                                <p class="text-xs text-gray-400">{{ $employee->department ?: 'No department' }}</p>
-                            </td>
                             <td class="p-4 text-sm text-gray-600">
                                 <p>{{ $employee->email }}</p>
                                 <p class="text-xs text-gray-400">{{ $employee->phone ?: 'No phone' }}</p>
@@ -77,7 +72,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="p-8 text-center text-sm text-gray-500">No employees found.</td>
+                            <td colspan="4" class="p-8 text-center text-sm text-gray-500">No employees found.</td>
                         </tr>
                     @endforelse
                 </tbody>
