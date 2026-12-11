@@ -1,14 +1,21 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Supplier Dashboard</title>
-</head>
-<body>
-    <main>
-        <h1>Supplier Dashboard</h1>
-        <p>Welcome to the supplier dashboard.</p>
-    </main>
-</body>
-</html>
+<x-layout title="Supplier Dashboard" :sidebar-links="config('sidebars.supplier')">
+    <section class="space-y-6">
+        <header>
+            <h2 class="text-2xl font-semibold text-gray-900">Supplier Dashboard</h2>
+            <p class="text-sm text-gray-500">Overview of your purchase orders.</p>
+        </header>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            @foreach ([
+                ['title' => 'Orders', 'count' => $totalOrders, 'info' => 'All your purchase orders'],
+                ['title' => 'Unpaid Orders', 'count' => $unpaidOrders, 'info' => 'Payment pending'],
+                ['title' => 'Paid Orders', 'count' => $paidOrders, 'info' => 'Payment complete'],
+            ] as $stat)
+                <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                    <p class="text-sm font-medium text-gray-500">{{ $stat['title'] }}</p>
+                    <p class="mt-2 text-2xl font-semibold text-gray-900">{{ $stat['count'] }}</p>
+                    <p class="mt-1 text-sm text-gray-500">{{ $stat['info'] }}</p>
+                </article>
+            @endforeach
+        </div>
+    </section>
+</x-layout>

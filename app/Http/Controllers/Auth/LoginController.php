@@ -25,7 +25,7 @@ class LoginController
 
         $user = User::where('email', $validated['email'])->first();
 
-        if (! $user) {
+        if (! $user || (int) $user->status !== 1) {
             return back()->withErrors([
                 'email' => 'Invalid email or password.',
             ])->onlyInput('email');
