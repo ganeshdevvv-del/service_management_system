@@ -55,7 +55,7 @@
                 <p class="text-sm text-gray-700">{{ $order->notes ?: '—' }}</p>
             </div>
         </div>
-
+              
         {{-- Update Status --}}
         @unless ($isSupplier)
             <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="flex flex-wrap items-end gap-4 rounded-xl border bg-white p-5 shadow-sm">
@@ -64,7 +64,7 @@
                 <label class="block text-sm font-medium text-gray-700">
                     Order Status
                     <select name="status" class="input-field">
-                        @foreach (\App\Models\PurchaseOrder::STATUS_LABELS as $key => $label)
+                        @foreach (\App\Models\PurchaseOrder::ADMIN_STATUS_LABELS as $key => $label)
                             <option value="{{ $key }}" @selected($order->status === $key)>{{ $label }}</option>
                         @endforeach
                     </select>

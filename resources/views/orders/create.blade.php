@@ -34,14 +34,6 @@
                 </label>
 
                 <label class="block text-sm font-medium text-gray-700">
-                    Initial Status
-                    <select name="status" required class="input-field">
-                        <option value="draft">Draft</option>
-                        <option value="sent" selected>Sent</option>
-                    </select>
-                </label>
-
-                <label class="block text-sm font-medium text-gray-700">
                     Payment Status
                     <select name="payment_status" required class="input-field">
                         <option value="2">Not Paid</option>

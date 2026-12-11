@@ -177,11 +177,6 @@ class JobManagementController
             'note' => $note,
         ]);
 
-        ActivityLog::create([
-            'user_id' => $request->user()?->id,
-            'action' => "Updated assignment on {$job->job_id}: {$note}",
-        ]);
-
         if ($employeeId !== null && $employeeId !== $previousEmployeeId) {
             $this->notifyAssignedEmployees($job, [$employeeId]);
         }
@@ -213,11 +208,6 @@ class JobManagementController
             'user_id' => $request->user()?->id,
             'status_title' => $status->title,
             'note' => $note,
-        ]);
-
-        ActivityLog::create([
-            'user_id' => $request->user()?->id,
-            'action' => "Changed job {$job->job_id} status to {$status->title}",
         ]);
 
         if (strtolower($status->title) === 'completed') {

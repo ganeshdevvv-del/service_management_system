@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -70,11 +69,6 @@ class LoginController
 
         Auth::login($user);
         $request->session()->regenerate();
-
-        ActivityLog::create([
-            'user_id' => $user->id,
-            'action' => 'User logged in',
-        ]);
 
         return redirect()->route($routes[$role]);
     }

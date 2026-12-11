@@ -19,6 +19,13 @@ class PurchaseOrder extends Model
         'cancelled' => 'Cancelled',
     ];
 
+    public const array ADMIN_STATUS_LABELS = [
+        'approved' => 'Approved',
+        'partially_received' => 'Partially Received',
+        'received' => 'Received',
+        'cancelled' => 'Cancelled',
+    ];
+
     public const int PAYMENT_PAID = 1;
 
     public const int PAYMENT_UNPAID = 2;

@@ -143,11 +143,6 @@ class SupplierController
         $newStatus = (int) $supplier->status === 1 ? 2 : 1;
         $supplier->update(['status' => $newStatus]);
 
-        ActivityLog::create([
-            'user_id' => $request->user()?->id,
-            'action' => "Changed supplier {$supplier->name} status to ".($newStatus === 1 ? 'Active' : 'Inactive'),
-        ]);
-
         return back()->with('success', 'Supplier status updated.');
     }
 

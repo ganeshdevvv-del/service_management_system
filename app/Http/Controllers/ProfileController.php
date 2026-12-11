@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ActivityLog;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,11 +42,6 @@ class ProfileController
         }
 
         $user->update($updateData);
-
-        ActivityLog::create([
-            'user_id' => $user->id,
-            'action' => 'Updated own profile details',
-        ]);
 
         return back()->with('success', 'Profile updated successfully.');
     }

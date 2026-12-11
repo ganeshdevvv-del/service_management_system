@@ -83,11 +83,6 @@ class TicketController
 
         $ticket->update(['status' => $validated['status']]);
 
-        ActivityLog::create([
-            'user_id' => $request->user()->id,
-            'action' => "Updated ticket {$ticket->ticket_number} status to {$ticket->statusLabel()}",
-        ]);
-
         return redirect()
             ->route('tickets.show', $ticket)
             ->with('success', 'Ticket status updated successfully.');

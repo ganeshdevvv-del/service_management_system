@@ -214,11 +214,6 @@ class UserController
 
         $statusLabel = $newStatus === 1 ? 'Active' : 'Inactive';
 
-        ActivityLog::create([
-            'user_id' => $request->user()?->id,
-            'action' => "Changed user {$user->name} status to {$statusLabel}",
-        ]);
-
         return back()->with('success', "User {$user->name} is now {$statusLabel}.");
     }
 

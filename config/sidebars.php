@@ -13,8 +13,9 @@ return [
         ['name' => 'Customers', 'route' => 'customers.index', 'icon' => '♧'],
         ['name' => 'Employees', 'route' => 'employees.index', 'icon' => '♙'],
         ['name' => 'Suppliers', 'route' => 'suppliers.index', 'icon' => '♧'],
-        ['name' => 'Purchase Orders', 'route' => 'admin.orders.index', 'icon' => '☷'],
         ['name' => 'Products', 'route' => 'admin.products.index', 'icon' => '□'],
+        ['name' => 'Purchase Orders', 'route' => 'admin.orders.index', 'icon' => '☷'],
+
         ['name' => 'Inventory', 'route' => 'admin.inventory.index', 'icon' => '▦'],
         ['name' => 'Activity Log', 'route' => 'admin.activity-log.index', 'icon' => '📄'],
     ],

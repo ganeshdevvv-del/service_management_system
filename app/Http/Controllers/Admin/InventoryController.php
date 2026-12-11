@@ -16,8 +16,7 @@ class InventoryController
         if ($request->filled('search')) {
             $search = trim((string) $request->search);
             $query->whereHas('product', function (Builder $q) use ($search): void {
-                $q->where('product_name', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%");
+                $q->where('product_name', 'like', "%{$search}%");
             });
         }
 

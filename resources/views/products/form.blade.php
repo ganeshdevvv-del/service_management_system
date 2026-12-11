@@ -18,19 +18,6 @@
             </label>
 
             <label class="block text-sm font-medium text-gray-700">
-                SKU / Product Code
-                <input type="text"
-                       name="sku"
-                       value="{{ old('sku', $product->sku ?? '') }}"
-                       maxlength="100"
-                       placeholder="e.g. PART-001"
-                       class="input-field">
-                @error('sku')
-                    <span class="mt-1 block text-sm text-red-600">{{ $message }}</span>
-                @enderror
-            </label>
-
-            <label class="block text-sm font-medium text-gray-700">
                 Unit Price (₹)
                 <input type="number"
                        name="price"

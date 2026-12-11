@@ -124,15 +124,9 @@ class CustomerDashboardController
 
         $ticket->update(['status' => 'closed']);
 
-        ActivityLog::create([
-            'user_id' => $request->user()->id,
-            'action' => "Closed ticket {$ticket->ticket_number}",
-        ]);
-
         return redirect()
             ->route('customer.tickets.show', $ticket)
             ->with('success', 'Ticket closed successfully.');
-   
-         }
-         
+
+    }
 }

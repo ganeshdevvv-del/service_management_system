@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Models\ActivityLog;
 use App\Models\Job;
 use App\Models\JobHistory;
 use App\Models\JobStatus;
@@ -148,11 +147,6 @@ class EmployeeDashboardController
             'user_id' => $employeeId,
             'status_title' => $status->title,
             'note' => $note,
-        ]);
-
-        ActivityLog::create([
-            'user_id' => $employeeId,
-            'action' => "Employee updated job {$job->job_id} to {$status->title}",
         ]);
 
         if (strtolower($status->title) === 'completed') {

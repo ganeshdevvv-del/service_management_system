@@ -21,7 +21,7 @@
                 <label for="status" class="mb-1 block text-sm font-medium">Order Status</label>
                 <select name="status" id="status" class="rounded-lg border bg-white px-3 py-2 text-sm">
                     <option value="">All Statuses</option>
-                    @foreach (\App\Models\PurchaseOrder::STATUS_LABELS as $key => $label)
+                    @foreach (\App\Models\PurchaseOrder::ADMIN_STATUS_LABELS as $key => $label)
                         <option value="{{ $key }}" @selected(request('status') === $key)>{{ $label }}</option>
                     @endforeach
                 </select>

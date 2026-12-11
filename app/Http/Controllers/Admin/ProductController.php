@@ -29,7 +29,6 @@ class ProductController
             ->when($filters['search'] ?? null, function (Builder $query, string $search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->where('product_name', 'like', "%{$search}%")
-                        ->orWhere('sku', 'like', "%{$search}%")
                         ->orWhere('description', 'like', "%{$search}%");
                 });
             })
@@ -83,7 +82,6 @@ class ProductController
         $product = DB::transaction(function () use ($request, $data, $quantity, $imagePath): Product {
             $product = Product::create([
                 'product_name' => $data['product_name'],
-                'sku' => $data['sku'] ?? null,
                 'price' => $data['price'],
                 'cost_price' => $data['cost_price'] ?? 0,
                 'description' => $data['description'] ?? null,
@@ -138,14 +136,13 @@ class ProductController
      */
     public function update(Request $request, Product $product): RedirectResponse
     {
-        $data = $this->validateProduct($request, true, $product->id);
+        $data = $this->validateProduct($request, true);
         $quantity = (int) $data['quantity'];
         $imagePath = $this->resolveUpdatedImage($request, $product, ! empty($data['remove_image']));
 
         DB::transaction(function () use ($request, $product, $data, $quantity, $imagePath): void {
             $product->update([
                 'product_name' => $data['product_name'],
-                'sku' => $data['sku'] ?? null,
                 'price' => $data['price'],
                 'cost_price' => $data['cost_price'] ?? 0,
                 'description' => $data['description'] ?? null,
@@ -177,8 +174,6 @@ class ProductController
 
         $product->update(['status' => $newStatus]);
 
-        $this->logAction($request, "Changed product {$product->product_name} status to {$product->statusLabel()}");
-
         return back()->with('success', "Product \"{$product->product_name}\" marked as {$product->statusLabel()}.");
     }
 
@@ -193,7 +188,7 @@ class ProductController
 
         $quantity = (int) $validated['quantity'];
 
-        DB::transaction(function () use ($request, $product, $quantity): void {
+        DB::transaction(function () use ($product, $quantity): void {
             $product->inventory()->updateOrCreate(
                 ['product_id' => $product->id],
                 ['quantity' => $quantity],
@@ -205,7 +200,6 @@ class ProductController
                 $product->update(['status' => Product::STATUS_AVAILABLE]);
             }
 
-            $this->logAction($request, "Updated stock for {$product->product_name} to {$quantity}");
         });
 
         return back()->with('success', "Stock for \"{$product->product_name}\" updated to {$quantity}.");
@@ -244,11 +238,10 @@ class ProductController
      *
      * @return array<string, mixed>
      */
-    private function validateProduct(Request $request, bool $isUpdate = false, ?int $productId = null): array
+    private function validateProduct(Request $request, bool $isUpdate = false): array
     {
         $rules = [
             'product_name' => ['required', 'string', 'max:150'],
-            'sku' => ['nullable', 'string', 'max:100', Rule::unique('product', 'sku')->ignore($productId)],
             'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'cost_price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             'description' => ['nullable', 'string', 'max:2000'],

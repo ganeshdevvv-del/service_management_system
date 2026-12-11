@@ -70,8 +70,10 @@ Route::middleware('auth')->group(function (): void {
             Route::resource('users', UserController::class);
             Route::patch('/users/{user}/status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
             Route::resource('products', ProductController::class);
-            Route::patch('/products/{product}/status', [ProductController::class, 'toggleStatus'])->name('products.toggle-status');
-            Route::patch('/products/{product}/stock', [ProductController::class, 'updateStock'])->name('products.update-stock');
+            Route::patch('/products/{product}/status', [ProductController::class, 'toggleStatus'])
+                ->name('products.toggle-status');
+            Route::patch('/products/{product}/stock', [ProductController::class, 'updateStock'])
+                ->name('products.update-stock');
             Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
         });
 
@@ -90,16 +92,16 @@ Route::middleware('auth')->group(function (): void {
         });
 
     // ORDER ROUTES
-    Route::middleware('role:admin,supplier')->group(function (): void {
-        Route::get('/orders', [OrderController::class, 'index'])->name('admin.orders.index');
-        Route::get('/orders/create', [OrderController::class, 'create'])
-            ->middleware('role:admin')
-            ->name('admin.orders.create');
-        Route::get('/orders/{order}', [OrderController::class, 'show'])->name('admin.orders.show');
-        Route::patch('/orders/{order}/approve', [OrderController::class, 'approve'])
-            ->middleware('role:supplier')
-            ->name('admin.orders.approve');
-    });
+    Route::middleware('role:admin,supplier')
+        ->group(function (): void {
+
+            Route::get('/orders', [OrderController::class, 'index'])->name('admin.orders.index');
+            Route::get('/orders/create', [OrderController::class, 'create'])->middleware('role:admin')
+                ->name('admin.orders.create');
+            Route::get('/orders/{order}', [OrderController::class, 'show'])->name('admin.orders.show');
+            Route::patch('/orders/{order}/approve', [OrderController::class, 'approve'])->middleware('role:supplier')
+                ->name('admin.orders.approve');
+        });
 
     Route::middleware('role:admin')->group(function (): void {
         Route::post('/orders', [OrderController::class, 'store'])->name('admin.orders.store');
@@ -112,10 +114,9 @@ Route::middleware('auth')->group(function (): void {
         ->prefix('employee')
         ->name('employee.')
         ->group(function (): void {
-            Route::get('/dashboard', [EmployeeDashboardController::class, 'index'])
-                ->name('dashboard');
-            Route::get('/jobs', [EmployeeDashboardController::class, 'jobs'])
-                ->name('jobs.index');
+
+            Route::get('/dashboard', [EmployeeDashboardController::class, 'index'])->name('dashboard');
+            Route::get('/jobs', [EmployeeDashboardController::class, 'jobs'])->name('jobs.index');
             Route::post('/jobs/{job}/claim', [EmployeeDashboardController::class, 'claimJob'])
                 ->name('jobs.claim');
             Route::delete('/jobs/{job}/assignment', [EmployeeDashboardController::class, 'unassignJob'])

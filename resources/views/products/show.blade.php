@@ -9,7 +9,7 @@
                         @csrf
                         @method('PATCH')
                         <button type="submit" class="rounded-lg border px-4 py-2 text-sm hover:bg-gray-50">
-                            Toggle Status
+                            Stats toggle.
                         </button>
                     </form>
                 </div>
@@ -30,9 +30,6 @@
 
                 <div class="space-y-1">
                     <h2 class="text-2xl font-semibold text-gray-900">{{ $product->product_name }}</h2>
-                    <p class="text-sm text-gray-500">
-                        SKU: {{ $product->sku ?: 'N/A' }}
-                    </p>
                     <p class="text-sm text-gray-700">{{ $product->description ?: 'No description provided.' }}</p>
                 </div>
             </div>

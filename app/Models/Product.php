@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['product_name', 'sku', 'price', 'cost_price', 'description', 'status', 'image'])]
+#[Fillable(['product_name', 'price', 'cost_price', 'description', 'status', 'image'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */

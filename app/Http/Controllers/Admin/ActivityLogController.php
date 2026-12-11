@@ -30,6 +30,10 @@ class ActivityLogController
             'Submitted ticket %',
             'Updated ticket details %',
             'Deleted ticket %',
+            'Created product %',
+            'Updated product %',
+            'Deleted product %',
+            'Created purchase order %',
         ];
 
         $activityLogs = ActivityLog::query()

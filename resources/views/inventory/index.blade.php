@@ -29,7 +29,7 @@
         <form method="GET" action="{{ route('admin.inventory.index') }}" class="flex flex-wrap items-end gap-3 rounded-xl border bg-white p-4 shadow-sm">
             <div class="min-w-56 flex-1">
                 <label for="search" class="mb-1 block text-sm font-medium">Search Product</label>
-                <input type="search" name="search" id="search" value="{{ request('search') }}" placeholder="Product name or SKU" class="w-full rounded-lg border px-3 py-2 text-sm">
+                <input type="search" name="search" id="search" value="{{ request('search') }}" placeholder="Product name" class="w-full rounded-lg border px-3 py-2 text-sm">
             </div>
             <label class="inline-flex items-center gap-2 pb-2 text-sm">
                 <input type="checkbox" name="low_stock" value="1" @checked(request()->boolean('low_stock'))>
@@ -54,7 +54,6 @@
                         <tr class="border-t">
                             <td class="p-4">
                                 <p class="font-medium text-gray-900">{{ $inventory->product?->product_name ?? 'Unknown' }}</p>
-                                <p class="text-xs text-gray-400">{{ $inventory->product?->sku ?: 'No SKU' }}</p>
                             </td>
                             <td class="p-4 text-sm font-semibold">{{ $inventory->quantity }}</td>
                             <td class="p-4">

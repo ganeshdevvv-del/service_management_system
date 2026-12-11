@@ -41,7 +41,7 @@
                 <div class="flex flex-wrap gap-2">
                     @foreach ($suppliedProducts as $product)
                         <a href="{{ route('admin.products.show', $product) }}" class="rounded-lg border bg-gray-50 px-3 py-1.5 text-sm text-blue-700 hover:bg-blue-50">
-                            {{ $product->product_name }} ({{ $product->sku ?: 'No SKU' }})
+                            {{ $product->product_name }}
                         </a>
                     @endforeach
                 </div>

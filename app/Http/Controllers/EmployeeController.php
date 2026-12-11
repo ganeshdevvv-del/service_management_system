@@ -151,11 +151,6 @@ class EmployeeController
         $newStatus = (int) $employee->status === 1 ? 2 : 1;
         $employee->update(['status' => $newStatus]);
 
-        ActivityLog::create([
-            'user_id' => $request->user()?->id,
-            'action' => "Changed employee {$employee->name} status to ".($newStatus === 1 ? 'Active' : 'Inactive'),
-        ]);
-
         return back()->with('success', 'Employee status updated.');
     }
 
