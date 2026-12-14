@@ -25,12 +25,15 @@ class JobManagementController
     {
         $showingPending = $request->boolean('pending');
         $showingAssigned = ! $showingPending && $request->boolean('assigned');
+        $showingCompleted = ! $showingPending && ! $showingAssigned && $request->boolean('completed');
         $jobs = Job::query();
 
         if ($showingPending) {
             $jobs = $this->pendingJobs();
         } elseif ($showingAssigned) {
-            $jobs->whereNotNull('employee_id');
+            $jobs = $this->assignedJobs();
+        } elseif ($showingCompleted) {
+            $jobs = $this->completedJobs();
         }
 
         if ($request->filled('search')) {
@@ -56,9 +59,11 @@ class JobManagementController
                 ->withQueryString(),
             'employees' => $this->activeUsersWithRole('employee'),
             'pendingCount' => $this->pendingJobs()->count(),
-            'assignedCount' => Job::whereNotNull('employee_id')->count(),
+            'assignedCount' => $this->assignedJobs()->count(),
+            'completedCount' => $this->completedJobs()->count(),
             'showingPending' => $showingPending,
             'showingAssigned' => $showingAssigned,
+            'showingCompleted' => $showingCompleted,
             'routePrefix' => $routePrefix,
             'sidebarLinks' => config("sidebars.{$routePrefix}"),
         ]);
@@ -279,6 +284,27 @@ class JobManagementController
                     $statusQuery->whereIn(DB::raw('LOWER(title)'), ['new', 'pending']);
                 });
         });
+    }
+
+    /**
+     * @return Builder<Job>
+     */
+    private function completedJobs(): Builder
+    {
+        return Job::whereHas('jobStatus', function (Builder $query): void {
+            $query->whereRaw('LOWER(title) = ?', ['completed']);
+        });
+    }
+
+    /**
+     * @return Builder<Job>
+     */
+    private function assignedJobs(): Builder
+    {
+        return Job::whereNotNull('employee_id')
+            ->whereDoesntHave('jobStatus', function (Builder $query): void {
+                $query->whereRaw('LOWER(title) = ?', ['completed']);
+            });
     }
 
     /**

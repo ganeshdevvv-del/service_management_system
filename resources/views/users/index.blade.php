@@ -6,10 +6,12 @@
         {{-- Header --}}
         <div class="flex items-center justify-between">
             <div>
-                <h2 class="text-2xl font-semibold">{{ $employeesOnly ? ($teamRole === 'manager' ? 'Managers' : 'Employees') : 'All Users' }}</h2>
+                <h2 class="text-2xl font-semibold">
+                    {{ $employeesOnly ? ($teamRole === 'manager' ? 'Managers' : 'Employees') : 'All Users' }}</h2>
                 <p class="text-sm text-gray-500">
                     {{ $employeesOnly ? 'View team accounts.' : 'Search accounts, review roles, and manage access.' }}
-                    <span class="ml-1 font-medium text-gray-700">{{ number_format($users->total()) }} {{ $users->total() === 1 ? 'account' : 'accounts' }}</span>
+                    <span class="ml-1 font-medium text-gray-700">
+                    {{ number_format($users->total()) }} {{ $users->total() === 1 ? 'account' : 'accounts' }}</span>
                 </p>
             </div>
 
@@ -17,7 +19,7 @@
                 <a href="{{ route('admin.users.create') }}"
                    class="rounded-lg bg-blue-600 px-4 py-2 text-white">
                     Add user
-                </a>
+                </a>    
             @endif
         </div>
 
@@ -128,6 +130,7 @@
 
                             <td class="p-3 text-left">
                                 <div class="flex items-center gap-3">
+                                    
                                     @if ($user->profileImageUrl())
                                         <img src="{{ $user->profileImageUrl() }}" alt="" class="h-10 w-10 rounded-full object-cover">
                                     @else

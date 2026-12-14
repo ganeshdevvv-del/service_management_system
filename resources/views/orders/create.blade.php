@@ -50,17 +50,21 @@
             <div class="border rounded-lg bg-gray-50 p-4 mt-6">
                 <div class="flex justify-between mb-3">
                     <h3 class="font-semibold">Order Products</h3>
-                    <button type="button" onclick="addProductRow()" class="text-blue-600">+ Add Product Row</button>
+                    <button type="button" id="add-product-row" class="text-blue-600">+ Add Product Row</button>
                 </div>
 
                 <div id="items-container">
                     <div class="item-row grid gap-3 border rounded-lg bg-white p-3 sm:grid-cols-4">
                         <label class="sm:col-span-2">
                             Product
-                            <select name="items[0][product_id]" required class="input-field">
+                            <select name="items[0][product_id]" required class="input-field product-select">
                                 <option value="">Select Product</option>
                                 @foreach ($products as $product)
-                                    <option value="{{ $product->id }}">
+                                    <option
+                                        value="{{ $product->id }}"
+                                        data-unit-price="{{ $product->cost_price > 0 ? $product->cost_price : $product->price }}"
+                                        @selected((string) old('items.0.product_id', $selectedProductId) === (string) $product->id)
+                                    >
                                         {{ $product->product_name }} (₹{{ $product->cost_price > 0 ? $product->cost_price : $product->price }})
                                     </option>
                                 @endforeach
@@ -74,7 +78,7 @@
 
                         <label>
                             Unit Price (₹)
-                            <input type="number" name="items[0][current_price]" min="0" step="0.01" value="0" required class="input-field">
+                            <input type="number" name="items[0][current_price]" min="0" step="0.01" value="0" required class="input-field unit-price">
                         </label>
                     </div>
                 </div>
@@ -82,32 +86,9 @@
 
             <div class="flex gap-3 mt-6">
                 <a href="{{ route('admin.orders.index') }}" class="border rounded-lg px-4 py-2">Cancel</a>
-                <button type="submit" class="bg-blue-600 text-white rounded-lg px-4 py-2">Create Purchase Order</button>
+                <button type="submit" class="bg-blue-600 text-white rounded-lg px-4 py-2">Review Purchase Order</button>
             </div>
         </form>
     </div>
 
-    <script>
-        let rowIndex = 1;
-
-        function addProductRow() {
-            let container = document.getElementById('items-container');
-            let firstRow = container.querySelector('.item-row');
-            let newRow = firstRow.cloneNode(true);
-
-            newRow.querySelectorAll('select, input').forEach(function(field) {
-                let name = field.getAttribute('name');
-                field.setAttribute('name', name.replace(/\[\d+\]/, '[' + rowIndex + ']'));
-
-                if (field.tagName === 'INPUT') {
-                    field.value = name.includes('quantity') ? '1' : '0';
-                } else {
-                    field.selectedIndex = 0;
-                }
-            });
-
-            container.appendChild(newRow);
-            rowIndex++;
-        }
-    </script>
 </x-layout>

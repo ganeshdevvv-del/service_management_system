@@ -15,14 +15,21 @@ class PurchaseOrder extends Model
         'sent' => 'Sent',
         'approved' => 'Approved',
         'partially_received' => 'Partially Received',
-        'received' => 'Received',
+        'received' => 'Fully Received',
+        'cancelled' => 'Cancelled',
+    ];
+
+    public const array FILTER_STATUS_LABELS = [
+        'draft' => 'Draft',
+        'sent' => 'Sent',
+        'partially_received' => 'Partially Received',
+        'received' => 'Fully Received',
         'cancelled' => 'Cancelled',
     ];
 
     public const array ADMIN_STATUS_LABELS = [
-        'approved' => 'Approved',
         'partially_received' => 'Partially Received',
-        'received' => 'Received',
+        'received' => 'Fully Received',
         'cancelled' => 'Cancelled',
     ];
 

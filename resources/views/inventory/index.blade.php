@@ -47,6 +47,7 @@
                         <th class="p-4">Product</th>
                         <th class="p-4">Current Stock</th>
                         <th class="p-4">Alert Status</th>
+                        <th class="p-4">Add Stock</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -65,9 +66,22 @@
                                     <span class="rounded-full bg-green-100 px-3 py-1 text-xs text-green-700">In Stock</span>
                                 @endif
                             </td>
+                            <td class="p-4">
+                                @if ($inventory->product)
+                                    <a
+                                        href="{{ route('admin.orders.create', ['product_id' => $inventory->product_id]) }}"
+                                        class="inline-flex rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700"
+                                        aria-label="Place order for {{ $inventory->product->product_name }}"
+                                    >
+                                        Place Order
+                                    </a>
+                                @else
+                                    <span class="text-sm text-gray-400">Unavailable</span>
+                                @endif
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="3" class="p-8 text-center text-sm text-gray-500">No inventory records found.</td></tr>
+                        <tr><td colspan="4" class="p-8 text-center text-sm text-gray-500">No inventory records found.</td></tr>
                     @endforelse
                 </tbody>
             </table>

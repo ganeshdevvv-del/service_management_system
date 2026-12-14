@@ -23,10 +23,9 @@ use Illuminate\Support\Facades\Route;
 // ROOT
 Route::redirect('/', '/login');
 
-// AUTHENTICATED ROUTES
+//Auth group router
 Route::middleware('auth')->group(function (): void {
 
-    // Logout
     Route::post('/logout', [LogoutController::class, 'logout'])->name('logout');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -36,7 +35,6 @@ Route::middleware('auth')->group(function (): void {
 
     Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 
-    // ADMIN & MANAGER ROUTES
     Route::middleware('role:admin,manager')->group(function (): void {
 
         Route::get('/manager/dashboard', [ManagerDashboardController::class, 'index'])
@@ -48,7 +46,6 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/tickets/{ticket}/create-job', [TicketController::class, 'createJob'])->name('tickets.create-job');
         Route::post('/tickets/{ticket}/create-job', [TicketController::class, 'storeJob'])->name('tickets.store-job');
 
-        // Job Management
         Route::middleware('job')->group(function (): void {
             Route::get('/jobs', [JobManagementController::class, 'index'])->name('jobs.page');
             Route::get('/jobs/create', [JobManagementController::class, 'create'])->name('jobs.create-page');
@@ -58,7 +55,6 @@ Route::middleware('auth')->group(function (): void {
         });
     });
 
-    // ADMIN ROUTES
     Route::middleware('role:admin')
         ->prefix('admin')
         ->name('admin.')
@@ -77,7 +73,6 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
         });
 
-    // ADMIN MANAGEMENT ROUTES
     Route::middleware('role:admin')
         ->prefix('admin')
         ->group(function (): void {
@@ -91,13 +86,14 @@ Route::middleware('auth')->group(function (): void {
                 ->name('suppliers.toggle-status');
         });
 
-    // ORDER ROUTES
     Route::middleware('role:admin,supplier')
         ->group(function (): void {
 
             Route::get('/orders', [OrderController::class, 'index'])->name('admin.orders.index');
             Route::get('/orders/create', [OrderController::class, 'create'])->middleware('role:admin')
                 ->name('admin.orders.create');
+            Route::get('/orders/{order}/review', [OrderController::class, 'review'])->middleware('role:admin')
+                ->name('admin.orders.review');
             Route::get('/orders/{order}', [OrderController::class, 'show'])->name('admin.orders.show');
             Route::patch('/orders/{order}/approve', [OrderController::class, 'approve'])->middleware('role:supplier')
                 ->name('admin.orders.approve');
@@ -105,11 +101,11 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware('role:admin')->group(function (): void {
         Route::post('/orders', [OrderController::class, 'store'])->name('admin.orders.store');
+        Route::patch('/orders/{order}/place', [OrderController::class, 'placeOrder'])->name('admin.orders.place');
         Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('admin.orders.status');
         Route::post('/orders/{order}/receive', [OrderController::class, 'receive'])->name('admin.orders.receive');
     });
 
-    // EMPLOYEE ROUTES
     Route::middleware('role:employee')
         ->prefix('employee')
         ->name('employee.')
@@ -125,7 +121,6 @@ Route::middleware('auth')->group(function (): void {
                 ->name('jobs.status');
         });
 
-    // CUSTOMER ROUTES
     Route::middleware('role:customer')
         ->prefix('customer')
         ->name('customer.')
@@ -139,7 +134,6 @@ Route::middleware('auth')->group(function (): void {
             Route::patch('/tickets/{ticket}/close', [CustomerDashboardController::class, 'closeTicket'])->name('tickets.close');
         });
 
-    // SUPPLIER ROUTES
     Route::middleware('role:supplier')->group(function (): void {
         Route::get('/supplier/dashboard', [SupplierDashboardController::class, 'index'])
             ->name('supplier.dashboard');

@@ -64,6 +64,9 @@
                 <label class="block text-sm font-medium text-gray-700">
                     Order Status
                     <select name="status" class="input-field">
+                        @if ($order->status === 'approved')
+                            <option value="approved" selected disabled>{{ $order->statusLabel() }} (current status)</option>
+                        @endif
                         @foreach (\App\Models\PurchaseOrder::ADMIN_STATUS_LABELS as $key => $label)
                             <option value="{{ $key }}" @selected($order->status === $key)>{{ $label }}</option>
                         @endforeach

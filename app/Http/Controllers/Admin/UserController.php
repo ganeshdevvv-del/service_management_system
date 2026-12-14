@@ -166,9 +166,7 @@ class UserController
             return back()->withErrors(['status' => 'You cannot deactivate your own account.'])->withInput();
         }
 
-        if ($this->isActiveAdministrator($user)
-            && ! $willRemainActiveAdministrator
-            && ! $this->hasOtherActiveAdministrators($user)) {
+        if (! $willRemainActiveAdministrator && $this->isLastActiveAdministrator($user)) {
             return back()->withErrors(['role_id' => 'At least one active administrator account must remain.'])->withInput();
         }
 
@@ -204,9 +202,7 @@ class UserController
             return back()->with('error', 'You cannot deactivate your own account.');
         }
 
-        if ($this->isActiveAdministrator($user)
-            && $newStatus !== 1
-            && ! $this->hasOtherActiveAdministrators($user)) {
+        if ($newStatus !== 1 && $this->isLastActiveAdministrator($user)) {
             return back()->with('error', 'At least one active administrator account must remain.');
         }
 
@@ -219,7 +215,7 @@ class UserController
 
     public function destroy(Request $request, User $user): RedirectResponse
     {
-        if ($this->isActiveAdministrator($user) && ! $this->hasOtherActiveAdministrators($user)) {
+        if ($this->isLastActiveAdministrator($user)) {
             return back()->with('error', 'At least one active administrator account must remain.');
         }
 
@@ -279,14 +275,13 @@ class UserController
         return $users;
     }
 
-    private function isActiveAdministrator(User $user): bool
+    private function isLastActiveAdministrator(User $user): bool
     {
-        return (int) $user->status === 1 && strtolower(trim($user->role?->name ?? '')) === 'admin';
-    }
+        if ((int) $user->status !== 1 || strtolower(trim($user->role?->name ?? '')) !== 'admin') {
+            return false;
+        }
 
-    private function hasOtherActiveAdministrators(User $user): bool
-    {
-        return User::where('id', '!=', $user->id)
+        return ! User::where('id', '!=', $user->id)
             ->where('status', 1)
             ->whereHas('role', function (Builder $query): void {
                 $query->whereRaw('LOWER(name) = ?', ['admin']);

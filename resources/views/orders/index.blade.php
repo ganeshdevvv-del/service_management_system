@@ -21,8 +21,10 @@
                 <label for="status" class="mb-1 block text-sm font-medium">Order Status</label>
                 <select name="status" id="status" class="rounded-lg border bg-white px-3 py-2 text-sm">
                     <option value="">All Statuses</option>
-                    @foreach (\App\Models\PurchaseOrder::ADMIN_STATUS_LABELS as $key => $label)
-                        <option value="{{ $key }}" @selected(request('status') === $key)>{{ $label }}</option>
+                    @foreach (\App\Models\PurchaseOrder::FILTER_STATUS_LABELS as $key => $label)
+                        @if (! $isSupplier || $key !== 'draft')
+                            <option value="{{ $key }}" @selected(request('status') === $key)>{{ $label }}</option>
+                        @endif
                     @endforeach
                 </select>
             </div>
@@ -59,7 +61,9 @@
                 <thead class="bg-gray-50 text-sm text-gray-600">
                     <tr>
                         <th class="p-4">PO Number</th>
-                        <th class="p-4">Supplier</th>
+                        @unless ($isSupplier)
+                            <th class="p-4">Supplier</th>
+                        @endunless
                         <th class="p-4">Order Date</th>
                         <th class="p-4">Items</th>
                         <th class="p-4">Total Amount</th>
@@ -72,7 +76,9 @@
                     @forelse ($orders as $order)
                         <tr class="border-t">
                             <td class="p-4 font-medium text-gray-900">{{ $order->po_number ?: 'PO-'.$order->id }}</td>
-                            <td class="p-4 text-sm">{{ $order->supplier?->name ?? 'Unknown' }}</td>
+                            @unless ($isSupplier)
+                                <td class="p-4 text-sm">{{ $order->supplier?->name ?? 'Unknown' }}</td>
+                            @endunless
                             <td class="p-4 text-sm text-gray-500">{{ ($order->order_date ?? $order->created_at)?->format('M d, Y') }}</td>
                             <td class="p-4 text-sm">{{ $order->items_count }} items</td>
                             <td class="p-4 text-sm font-semibold">₹{{ number_format((float) $order->total_amount, 2) }}</td>
@@ -87,11 +93,15 @@
                                 </span>
                             </td>
                             <td class="p-4 text-right text-sm">
-                                <a href="{{ route('admin.orders.show', $order) }}" class="text-blue-600 hover:underline">View / Receive</a>
+                                @if (! $isSupplier && $order->status === 'draft')
+                                    <a href="{{ route('admin.orders.review', $order) }}" class="text-blue-600 hover:underline">Review Draft</a>
+                                @else
+                                    <a href="{{ route('admin.orders.show', $order) }}" class="text-blue-600 hover:underline">View / Receive</a>
+                                @endif
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="p-8 text-center text-sm text-gray-500">No purchase orders found.</td></tr>
+                        <tr><td colspan="{{ $isSupplier ? 7 : 8 }}" class="p-8 text-center text-sm text-gray-500">No purchase orders found.</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -19,10 +19,23 @@
             <p class="text-red-600">{{ $errors->first() }}</p>
         @endif
 
-        <div class="flex gap-4">
-            <a href="{{ route('jobs.page') }}">All Jobs</a>
-            <a href="{{ route('jobs.page', ['pending' => 1]) }}">Pending ({{ $pendingCount }})</a>
-            <a href="{{ route('jobs.page', ['assigned' => 1]) }}">Assigned ({{ $assignedCount }})</a>
+        <div class="flex flex-wrap gap-3 border-b">
+            <a href="{{ route('jobs.page') }}"
+                @class(['border-b-2 border-blue-600 px-3 py-2 text-blue-600' => ! $showingPending && ! $showingAssigned && ! $showingCompleted, 'px-3 py-2 text-gray-600 hover:text-blue-600' => $showingPending || $showingAssigned || $showingCompleted])>
+                All Jobs
+            </a>
+            <a href="{{ route('jobs.page', ['pending' => 1]) }}"
+                @class(['border-b-2 border-blue-600 px-3 py-2 text-blue-600' => $showingPending, 'px-3 py-2 text-gray-600 hover:text-blue-600' => ! $showingPending])>
+                Pending ({{ $pendingCount }})
+            </a>
+            <a href="{{ route('jobs.page', ['assigned' => 1]) }}"
+                @class(['border-b-2 border-blue-600 px-3 py-2 text-blue-600' => $showingAssigned, 'px-3 py-2 text-gray-600 hover:text-blue-600' => ! $showingAssigned])>
+                Assigned ({{ $assignedCount }})
+            </a>
+            <a href="{{ route('jobs.page', ['completed' => 1]) }}"
+                @class(['border-b-2 border-blue-600 px-3 py-2 text-blue-600' => $showingCompleted, 'px-3 py-2 text-gray-600 hover:text-blue-600' => ! $showingCompleted])>
+                Completed ({{ $completedCount }})
+            </a>
         </div>
 
         <div class="bg-white border rounded-lg overflow-x-auto">

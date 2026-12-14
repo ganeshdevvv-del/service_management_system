@@ -12,7 +12,7 @@
 
     <title>{{ $title }}</title>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/js/notifications.js'])
 </head>
 
 <body class="bg-gray-50 text-gray-800">

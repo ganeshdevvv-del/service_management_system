@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Authentication') - Service Management</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite('resources/css/app.css')
 </head>
 <body class="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-10 text-gray-800">
     <main class="w-full max-w-md">

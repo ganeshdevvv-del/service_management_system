@@ -26,10 +26,11 @@ class OrderController
             ->withCount('items');
 
         if ($isSupplier) {
-            $query->where('supplier_id', $user->id);
+            $query->where('supplier_id', $user->id)
+                ->where('status', '!=', 'draft');
         }
 
-        if ($request->filled('status') && array_key_exists((string) $request->status, PurchaseOrder::ADMIN_STATUS_LABELS)) {
+        if ($request->filled('status') && array_key_exists((string) $request->status, PurchaseOrder::FILTER_STATUS_LABELS)) {
             $query->where('status', (string) $request->status);
         }
 
@@ -55,6 +56,10 @@ class OrderController
 
     public function create(Request $request): View
     {
+        $validated = $request->validate([
+            'product_id' => ['nullable', 'integer', Rule::exists('product', 'id')],
+        ]);
+
         $suppliers = User::where('status', 1)
             ->whereHas('role', function (Builder $q): void {
                 $q->whereRaw('LOWER(name) = ?', ['supplier']);
@@ -68,6 +73,7 @@ class OrderController
             'poNumber' => PurchaseOrder::generatePoNumber(),
             'suppliers' => $suppliers,
             'products' => $products,
+            'selectedProductId' => $validated['product_id'] ?? null,
             'sidebarLinks' => $this->sidebarLinks($request),
         ]);
     }
@@ -87,16 +93,18 @@ class OrderController
         ]);
 
         $order = DB::transaction(function () use ($request, $validated): PurchaseOrder {
-            $totalAmount = 0;
+            $totalAmountInCents = 0;
 
             foreach ($validated['items'] as $item) {
-                $totalAmount += ((float) $item['current_price']) * ((int) $item['quantity']);
+                $unitPriceInCents = (int) round((float) $item['current_price'] * 100);
+                $totalAmountInCents += $unitPriceInCents * (int) $item['quantity'];
             }
+            $totalAmount = $totalAmountInCents / 100;
 
             $order = PurchaseOrder::create([
                 'po_number' => $validated['po_number'],
                 'supplier_id' => (int) $validated['supplier_id'],
-                'status' => 'sent',
+                'status' => 'draft',
                 'payment_status' => (int) $validated['payment_status'],
                 'total_amount' => $totalAmount,
                 'order_date' => $validated['order_date'],
@@ -107,7 +115,7 @@ class OrderController
                 PurchaseOrderItem::create([
                     'purchase_order_id' => $order->id,
                     'product_id' => (int) $item['product_id'],
-                    'current_price' => (float) $item['current_price'],
+                    'current_price' => round((float) $item['current_price'], 2),
                     'quantity' => (int) $item['quantity'],
                     'received_quantity' => 0,
                 ]);
@@ -115,21 +123,37 @@ class OrderController
 
             ActivityLog::create([
                 'user_id' => $request->user()?->id,
-                'action' => "Created purchase order {$order->po_number} (Total: {$totalAmount})",
+                'action' => sprintf('Created draft purchase order %s (Total: %.2f)', $order->po_number, $totalAmount),
             ]);
 
             return $order;
         });
 
-        return redirect()->route('admin.orders.show', $order)
-            ->with('success', "Purchase order {$order->po_number} created successfully.");
+        return redirect()->route('admin.orders.review', $order)
+            ->with('success', "Draft purchase order {$order->po_number} created. Review the details before placing it.");
+    }
+
+    public function review(Request $request, PurchaseOrder $order): View
+    {
+        abort_unless($order->status === 'draft', 404);
+
+        $order->load(['supplier', 'items.product']);
+
+        return view('orders.review', [
+            'order' => $order,
+            'sidebarLinks' => $this->sidebarLinks($request),
+        ]);
     }
 
     public function show(Request $request, PurchaseOrder $order): View
     {
         $user = $request->user();
         if ($user && $user->hasRole('supplier')) {
-            abort_if($order->supplier_id !== $user->id, 403);
+            abort_if($order->supplier_id !== $user->id || $order->status === 'draft', 403);
+        }
+
+        if ($order->status === 'draft') {
+            return redirect()->route('admin.orders.review', $order);
         }
 
         $order->load(['supplier', 'items.product']);
@@ -157,6 +181,26 @@ class OrderController
             ->with('success', 'Purchase order updated.');
     }
 
+    public function placeOrder(Request $request, PurchaseOrder $order): RedirectResponse
+    {
+        if ($order->status !== 'draft') {
+            return redirect()->route('admin.orders.show', $order)
+                ->with('error', 'This purchase order has already been placed.');
+        }
+
+        DB::transaction(function () use ($request, $order): void {
+            $order->update(['status' => 'sent']);
+
+            ActivityLog::create([
+                'user_id' => $request->user()?->id,
+                'action' => "Placed purchase order {$order->po_number}",
+            ]);
+        });
+
+        return redirect()->route('admin.orders.index')
+            ->with('success', "Purchase order {$order->po_number} placed successfully.");
+    }
+
     public function approve(Request $request, PurchaseOrder $order): RedirectResponse
     {
         $user = $request->user();
@@ -175,6 +219,10 @@ class OrderController
 
     public function receive(Request $request, PurchaseOrder $order): RedirectResponse
     {
+        if ($order->status === 'draft') {
+            return back()->with('error', 'Place this purchase order before receiving stock.');
+        }
+
         if ($order->status === 'cancelled') {
             return back()->with('error', 'Cannot receive stock for a cancelled purchase order.');
         }
