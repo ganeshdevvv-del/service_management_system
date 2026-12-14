@@ -17,6 +17,7 @@ return [
         ['name' => 'Purchase Orders', 'route' => 'admin.orders.index', 'icon' => '☷'],
 
         ['name' => 'Inventory', 'route' => 'admin.inventory.index', 'icon' => '▦'],
+        ['name' => 'Export', 'route' => 'admin.exports.index', 'icon' => '⇩'],
         ['name' => 'Activity Log', 'route' => 'admin.activity-log.index', 'icon' => '📄'],
     ],
     'customer' => [

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\JobManagementController;
 use App\Http\Controllers\Admin\OrderController;
@@ -31,7 +32,6 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 
     Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 
@@ -61,6 +61,12 @@ Route::middleware('auth')->group(function (): void {
         ->group(function (): void {
 
             Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+            Route::get('/exports', [ExportController::class, 'index'])->name('exports.index');
+            Route::get('/exports/purchase-orders', [ExportController::class, 'purchaseOrders'])
+                ->name('exports.purchase-orders');
+            Route::get('/exports/products-inventory', [ExportController::class, 'productsAndInventory'])
+                ->name('exports.products-inventory');
+            Route::get('/exports/users', [ExportController::class, 'users'])->name('exports.users');
             Route::get('/activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
             Route::get('/team/employees', [UserController::class, 'employees'])->name('employees');
             Route::resource('users', UserController::class);
