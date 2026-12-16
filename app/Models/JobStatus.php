@@ -14,4 +14,9 @@ class JobStatus extends Model
     use HasFactory;
 
     protected $table = 'job_status';
+
+    public function isCompleted(): bool
+    {
+        return strtolower(trim($this->title)) === 'completed';
+    }
 }

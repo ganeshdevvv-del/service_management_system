@@ -98,6 +98,6 @@
             </table>
         </div>
 
-        {{ $tickets->links() }}
+        {{ $tickets->onEachSide(1)->links() }}
     </section>
 </x-layout>

@@ -10,7 +10,7 @@ class ResetSessionAfterServerRestart
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (PHP_SAPI !== 'cli-server' && ! app()->environment('testing')) {
+        if (PHP_SAPI !== 'cli-server' || app()->environment('testing')) {
             return $next($request);
         }
 

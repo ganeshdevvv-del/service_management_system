@@ -24,16 +24,6 @@
         </select>
     </label>
 
-    <label class="block text-sm font-medium text-gray-700">
-        Department
-        <input type="text" name="department" value="{{ old('department', $employee->department ?? '') }}" class="input-field">
-    </label>
-
-    <label class="block text-sm font-medium text-gray-700">
-        Designation
-        <input type="text" name="designation" value="{{ old('designation', $employee->designation ?? '') }}" class="input-field">
-    </label>
-
     <label class="block text-sm font-medium text-gray-700 sm:col-span-2">
         Address
         <textarea name="address" rows="3" class="input-field">{{ old('address', $employee->address ?? '') }}</textarea>

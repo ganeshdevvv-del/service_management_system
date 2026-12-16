@@ -6,11 +6,6 @@
     </label>
 
     <label class="block text-sm font-medium text-gray-700">
-        Company Name
-        <input type="text" name="company_name" value="{{ old('company_name', $supplier->company_name ?? '') }}" class="input-field">
-    </label>
-
-    <label class="block text-sm font-medium text-gray-700">
         Email Address
         <input type="email" name="email" value="{{ old('email', $supplier->email ?? '') }}" required class="input-field">
         @error('email') <span class="text-sm text-red-600">{{ $message }}</span> @enderror

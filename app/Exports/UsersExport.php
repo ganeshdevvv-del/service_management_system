@@ -39,7 +39,7 @@ class UsersExport implements FromCollection, WithHeadings, WithMapping
             $user->phone,
             $user->address,
             $user->role->name ?? 'Unknown',
-            $user->status ? 'Active' : 'Inactive',
+            $user->statusLabel(),
         ];
     }
 }

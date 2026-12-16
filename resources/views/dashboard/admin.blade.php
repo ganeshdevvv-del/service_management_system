@@ -20,7 +20,7 @@
                 ['title' => 'Jobs', 'count' => $totalJobs, 'info' => 'All recorded jobs'],
                 ['title' => 'Orders', 'count' => $totalOrders, 'info' => "$unpaidOrders unpaid"],
                 ['title' => 'Tickets', 'count' => $totalTickets ?? '—', 'info' => $totalTickets === null ? 'Not configured' : 'All recorded tickets'],
-                ['title' => 'Low Stock', 'count' => $lowStockItems, 'info' => 'Five or fewer units'],
+                ['title' => 'Low Stock', 'count' => $lowStockItems, 'info' => 'At or below minimum stock level'],
             ] as $stat)
 
                 <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">

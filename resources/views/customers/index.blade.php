@@ -60,7 +60,7 @@
                             <td class="p-4 text-sm">{{ $customer->tickets_count }}</td>
                             <td class="p-4">
                                 <span class="rounded-full px-3 py-1 text-xs {{ (int) $customer->status === 1 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
-                                    {{ (int) $customer->status === 1 ? 'Active' : 'Inactive' }}
+                                    {{ $customer->statusLabel() }}
                                 </span>
                             </td>
                             <td class="p-4 text-right">
@@ -84,6 +84,6 @@
             </table>
         </div>
 
-        {{ $customers->links() }}
+        {{ $customers->onEachSide(1)->links() }}
     </section>
 </x-layout>

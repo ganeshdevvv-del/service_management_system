@@ -109,7 +109,7 @@
                                     <button
                                         type="submit"
                                         @class([
-                                            'rounded-full px-3 py-1 text-xs transition hover:ring-2 hover:ring-offset-1',
+                                            'cursor-pointer rounded-full px-3 py-1 text-xs transition hover:ring-2 hover:ring-offset-1',
                                             'bg-green-100 text-green-700 hover:ring-green-300' => $product->isAvailable(),
                                             'bg-red-100 text-red-700 hover:ring-red-300' => ! $product->isAvailable(),
                                         ])
@@ -144,6 +144,6 @@
             </table>
         </div>
 
-        {{ $products->links() }}
+        {{ $products->onEachSide(1)->links() }}
     </section>
 </x-layout>

@@ -11,7 +11,7 @@ return [
         ['name' => 'Tickets', 'route' => 'tickets.index', 'icon' => '◇'],
         ['name' => 'Jobs', 'route' => 'jobs.page', 'icon' => '▣'],
         ['name' => 'Customers', 'route' => 'customers.index', 'icon' => '♧'],
-        ['name' => 'Employees', 'route' => 'employees.index', 'icon' => '♙'],
+        // ['name' => 'Employees', 'route' => 'employees.index', 'icon' => '♙'],
         ['name' => 'Suppliers', 'route' => 'suppliers.index', 'icon' => '♧'],
         ['name' => 'Products', 'route' => 'admin.products.index', 'icon' => '□'],
         ['name' => 'Purchase Orders', 'route' => 'admin.orders.index', 'icon' => '☷'],

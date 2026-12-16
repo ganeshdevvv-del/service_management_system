@@ -12,7 +12,7 @@ class ManagerDashboardController
 {
     public function index(): View
     {
-        $activeJobStatuses = ['Pending', 'Assigned', 'In Progress'];
+        $activeJobStatuses = ['New', 'Pending', 'Assigned', 'In Progress'];
 
         return view('dashboard.manager', [
             'teamMembers' => User::whereHas('role', function (Builder $query): void {

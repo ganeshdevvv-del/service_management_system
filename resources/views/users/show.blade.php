@@ -53,27 +53,13 @@
 
             <div>
                 <p class="text-sm text-gray-500">Status</p>
-                <p>{{ (int) $user->status === 1 ? 'Active' : 'Inactive' }}</p>
+                <p>{{ $user->statusLabel() }}</p>
             </div>
 
             <div>
                 <p class="text-sm text-gray-500">Address</p>
                 <p>{{ $user->address ?? 'Not provided' }}</p>
             </div>
-
-            @if ($user->department || $user->designation)
-                <div>
-                    <p class="text-sm text-gray-500">Department / Designation</p>
-                    <p>{{ $user->department ?: '—' }} / {{ $user->designation ?: '—' }}</p>
-                </div>
-            @endif
-
-            @if ($user->company_name)
-                <div>
-                    <p class="text-sm text-gray-500">Company Name</p>
-                    <p>{{ $user->company_name }}</p>
-                </div>
-            @endif
 
             @if ($user->notes)
                 <div class="sm:col-span-2">

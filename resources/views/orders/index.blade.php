@@ -107,6 +107,6 @@
             </table>
         </div>
 
-        {{ $orders->links() }}
+        {{ $orders->onEachSide(1)->links() }}
     </section>
 </x-layout>

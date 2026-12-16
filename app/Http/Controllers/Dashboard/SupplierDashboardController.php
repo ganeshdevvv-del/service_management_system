@@ -10,10 +10,10 @@ class SupplierDashboardController
 {
     public function index(Request $request): View
     {
-        $supplierOrders = PurchaseOrder::where('supplier_id', $request->user()->id);
+        $supplierOrders = PurchaseOrder::visibleToSupplier($request->user()->id);
         $totalOrders = (clone $supplierOrders)->count();
-        $unpaidOrders = (clone $supplierOrders)->where('payment_status', 2)->count();
-        $paidOrders = (clone $supplierOrders)->where('payment_status', 1)->count();
+        $unpaidOrders = (clone $supplierOrders)->where('payment_status', PurchaseOrder::PAYMENT_UNPAID)->count();
+        $paidOrders = (clone $supplierOrders)->where('payment_status', PurchaseOrder::PAYMENT_PAID)->count();
 
         return view('dashboard.supplier', [
             'totalOrders' => $totalOrders,

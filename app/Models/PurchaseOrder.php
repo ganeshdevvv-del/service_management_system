@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\PurchaseOrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,19 +25,7 @@ class PurchaseOrder extends Model
         'cancelled' => 'Cancelled',
     ];
 
-    public const array FILTER_STATUS_LABELS = [
-        'draft' => 'Draft',
-        'sent' => 'Sent',
-        'partially_received' => 'Partially Received',
-        'received' => 'Fully Received',
-        'cancelled' => 'Cancelled',
-    ];
-
-    public const array ADMIN_STATUS_LABELS = [
-        'partially_received' => 'Partially Received',
-        'received' => 'Fully Received',
-        'cancelled' => 'Cancelled',
-    ];
+    public const array FILTER_STATUS_LABELS = self::STATUS_LABELS;
 
     public const int PAYMENT_PAID = 1;
 
@@ -51,6 +40,11 @@ class PurchaseOrder extends Model
             'payment_status' => 'integer',
             'order_date' => 'date',
         ];
+    }
+
+    public static function visibleToSupplier(int $supplierId): Builder
+    {
+        return self::where('supplier_id', $supplierId)->where('status', '!=', 'draft');
     }
 
     public function supplier(): BelongsTo
@@ -70,6 +64,17 @@ class PurchaseOrder extends Model
         } while (self::where('po_number', $poNumber)->exists());
 
         return $poNumber;
+    }
+
+    public function canCancel(): bool
+    {
+        return in_array($this->status, ['draft', 'sent', 'approved'], true)
+            && $this->items->every(fn (PurchaseOrderItem $item): bool => $item->received_quantity === 0);
+    }
+
+    public function canReceive(): bool
+    {
+        return in_array($this->status, ['sent', 'approved', 'partially_received'], true);
     }
 
     public function statusLabel(): string

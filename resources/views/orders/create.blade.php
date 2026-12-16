@@ -22,7 +22,7 @@
                         <option value="">Select Supplier</option>
                         @foreach ($suppliers as $supplier)
                             <option value="{{ $supplier->id }}" {{ old('supplier_id') == $supplier->id ? 'selected' : '' }}>
-                                {{ $supplier->name }} {{ $supplier->company_name ? '(' . $supplier->company_name . ')' : '' }}
+                                {{ $supplier->name }}
                             </option>
                         @endforeach
                     </select>
@@ -47,40 +47,56 @@
                 </label>
             </div>
 
+            @php
+                $oldItems = old('items', []);
+                $itemRows = array_is_list($oldItems) && count($oldItems) > 0
+                    ? $oldItems
+                    : [['product_id' => $selectedProductId, 'quantity' => $selectedQuantity, 'current_price' => $selectedProductPrice ?? 0]];
+                $requestedRowCount = max(count($itemRows), min((int) request('rows', 0), 20));
+            @endphp
+
             <div class="border rounded-lg bg-gray-50 p-4 mt-6">
-                <div class="flex justify-between mb-3">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
                     <h3 class="font-semibold">Order Products</h3>
-                    <button type="button" id="add-product-row" class="text-blue-600">+ Add Product Row</button>
+                    <a href="{{ route('admin.orders.create', ['rows' => min($requestedRowCount + 1, 20), 'product_id' => $selectedProductId, 'quantity' => $selectedQuantity]) }}" id="add-product-row" class="text-blue-600">+ Add Product Row</a>
                 </div>
 
+                <p class="mb-3 text-sm text-gray-500">Adding a row reloads the form, so re-check product selections and quantities before adding more rows.</p>
+
                 <div id="items-container">
-                    <div class="item-row grid gap-3 border rounded-lg bg-white p-3 sm:grid-cols-4">
-                        <label class="sm:col-span-2">
-                            Product
-                            <select name="items[0][product_id]" required class="input-field product-select">
-                                <option value="">Select Product</option>
-                                @foreach ($products as $product)
-                                    <option
-                                        value="{{ $product->id }}"
-                                        data-unit-price="{{ $product->cost_price > 0 ? $product->cost_price : $product->price }}"
-                                        @selected((string) old('items.0.product_id', $selectedProductId) === (string) $product->id)
-                                    >
-                                        {{ $product->product_name }} (₹{{ $product->cost_price > 0 ? $product->cost_price : $product->price }})
-                                    </option>
-                                @endforeach
-                            </select>
-                        </label>
+                    @for ($index = 0; $index < $requestedRowCount; $index++)
+                        @php
+                            $item = $itemRows[$index] ?? ['product_id' => null, 'quantity' => 1, 'current_price' => 0];
+                            $rowProductId = $item['product_id'] ?? null;
+                        @endphp
 
-                        <label>
-                            Quantity
-                            <input type="number" name="items[0][quantity]" min="1" value="1" required class="input-field">
-                        </label>
+                        <div class="item-row grid gap-3 border rounded-lg bg-white p-3 mb-3 sm:grid-cols-4">
+                            <label class="sm:col-span-2">
+                                Product
+                                <select name="items[{{ $index }}][product_id]" required class="input-field product-select">
+                                    <option value="">Select Product</option>
+                                    @foreach ($products as $product)
+                                        <option
+                                            value="{{ $product->id }}"
+                                            @selected((string) $rowProductId === (string) $product->id)
+                                        >
+                                            {{ $product->product_name }} (₹{{ $product->cost_price > 0 ? $product->cost_price : $product->price }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </label>
 
-                        <label>
-                            Unit Price (₹)
-                            <input type="number" name="items[0][current_price]" min="0" step="0.01" value="0" required class="input-field unit-price">
-                        </label>
-                    </div>
+                            <label>
+                                Quantity
+                                <input type="number" name="items[{{ $index }}][quantity]" min="1" value="{{ $item['quantity'] ?? 1 }}" required class="input-field">
+                            </label>
+
+                            <label>
+                                Unit Price (₹)
+                                <input type="number" name="items[{{ $index }}][current_price]" min="0" step="0.01" value="{{ $item['current_price'] ?? 0 }}" required class="input-field unit-price">
+                            </label>
+                        </div>
+                    @endfor
                 </div>
             </div>
 

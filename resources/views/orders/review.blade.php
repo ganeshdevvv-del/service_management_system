@@ -20,9 +20,6 @@
             <div>
                 <p class="text-xs text-gray-500">Supplier</p>
                 <p class="font-medium text-gray-900">{{ $order->supplier?->name ?? 'Unknown' }}</p>
-                @if ($order->supplier?->company_name)
-                    <p class="text-sm text-gray-500">{{ $order->supplier->company_name }}</p>
-                @endif
             </div>
             <div>
                 <p class="text-xs text-gray-500">Order Date</p>

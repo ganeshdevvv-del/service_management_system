@@ -142,8 +142,6 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Employee User',
                 'email' => 'employee@example.com',
                 'phone' => '9876543212',
-                'department' => 'Field Service',
-                'designation' => 'Senior Technician',
                 'status' => 1,
             ],
             'customer' => [
@@ -159,7 +157,6 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Supplier User',
                 'email' => 'supplier@example.com',
                 'phone' => '9876543214',
-                'company_name' => 'ABC Parts Co.',
                 'status' => 1,
             ],
         ];

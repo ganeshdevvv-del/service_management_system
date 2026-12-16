@@ -151,11 +151,11 @@
                                         @csrf
                                         @method('PATCH')
                                         <button type="submit" @class([
-                                            'rounded-full px-3 py-1 text-sm transition hover:ring-2 hover:ring-offset-1',
+                                            'cursor-pointer rounded-full px-3 py-1 text-sm transition hover:ring-2 hover:ring-offset-1',
                                             'bg-green-100 text-green-700 hover:ring-green-300' => $user->status == 1,
                                             'bg-red-100 text-red-700 hover:ring-red-300' => $user->status != 1,
                                         ]) aria-label="{{ $user->status == 1 ? 'Set ' . $user->name . ' inactive' : 'Set ' . $user->name . ' active' }}">
-                                            {{ $user->status == 1 ? 'Active' : 'Inactive' }}
+                                            {{ $user->statusLabel() }}
                                         </button>
                                     </form>
                                 @else
@@ -164,7 +164,7 @@
                                         'bg-green-100 text-green-700' => $user->status == 1,
                                         'bg-red-100 text-red-700' => $user->status != 1,
                                     ])>
-                                        {{ $user->status == 1 ? 'Active' : 'Inactive' }}
+                                        {{ $user->statusLabel() }}
                                     </span>
                                 @endif
                             </td>
@@ -202,7 +202,7 @@
             </table>
         </div>
 
-        {{ $users->links() }}
+        {{ $users->onEachSide(1)->links() }}
     </section>
 
 </x-layout>

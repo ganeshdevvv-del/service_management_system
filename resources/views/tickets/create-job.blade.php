@@ -30,6 +30,9 @@
                     <input type="text" value="{{ $ticket->customer?->name ?? 'Unknown customer' }}"
                            disabled
                            class="mt-1 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-gray-600">
+                    @error('customer_id')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
             </div>
 

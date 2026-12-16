@@ -33,7 +33,7 @@
             @endif
         </div>
         <div>
-            {{ $activityLogs->links() }}
+            {{ $activityLogs->onEachSide(1)->links() }}
         </div>
     </div>
 </x-layout>

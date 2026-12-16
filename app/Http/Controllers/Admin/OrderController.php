@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\ActivityLog;
-use App\Models\Inventory;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
@@ -22,13 +21,8 @@ class OrderController
         $user = $request->user();
         $isSupplier = $user && $user->hasRole('supplier');
 
-        $query = PurchaseOrder::with(['supplier:id,name,company_name'])
-            ->withCount('items');
-
-        if ($isSupplier) {
-            $query->where('supplier_id', $user->id)
-                ->where('status', '!=', 'draft');
-        }
+        $query = $isSupplier ? PurchaseOrder::visibleToSupplier($user->id) : PurchaseOrder::query();
+        $query->with(['supplier:id,name'])->withCount('items');
 
         if ($request->filled('status') && array_key_exists((string) $request->status, PurchaseOrder::FILTER_STATUS_LABELS)) {
             $query->where('status', (string) $request->status);
@@ -44,13 +38,13 @@ class OrderController
 
         $suppliers = User::whereHas('role', function (Builder $q): void {
             $q->whereRaw('LOWER(name) = ?', ['supplier']);
-        })->orderBy('name')->get(['id', 'name', 'company_name']);
+        })->orderBy('name')->get(['id', 'name']);
 
         return view('orders.index', [
             'orders' => $query->latest()->paginate(10)->withQueryString(),
             'suppliers' => $suppliers,
             'isSupplier' => $isSupplier,
-            'sidebarLinks' => $this->sidebarLinks($request),
+            'sidebarLinks' => $request->user()->sidebarLinks(),
         ]);
     }
 
@@ -58,23 +52,31 @@ class OrderController
     {
         $validated = $request->validate([
             'product_id' => ['nullable', 'integer', Rule::exists('product', 'id')],
+            'quantity' => ['sometimes', 'integer', 'min:1'],
         ]);
 
-        $suppliers = User::where('status', 1)
-            ->whereHas('role', function (Builder $q): void {
-                $q->whereRaw('LOWER(name) = ?', ['supplier']);
-            })
-            ->orderBy('name')
-            ->get(['id', 'name', 'company_name']);
+        $suppliers = User::activeUsersWithRole('supplier');
 
         $products = Product::orderBy('product_name')->get(['id', 'product_name', 'price', 'cost_price']);
+
+        $selectedProductId = $validated['product_id'] ?? null;
+        $selectedProductPrice = null;
+
+        if ($selectedProductId !== null) {
+            $selectedProduct = $products->firstWhere('id', $selectedProductId);
+            if ($selectedProduct) {
+                $selectedProductPrice = (float) ($selectedProduct->cost_price > 0 ? $selectedProduct->cost_price : $selectedProduct->price);
+            }
+        }
 
         return view('orders.create', [
             'poNumber' => PurchaseOrder::generatePoNumber(),
             'suppliers' => $suppliers,
             'products' => $products,
-            'selectedProductId' => $validated['product_id'] ?? null,
-            'sidebarLinks' => $this->sidebarLinks($request),
+            'selectedProductId' => $selectedProductId,
+            'selectedQuantity' => (int) ($validated['quantity'] ?? 1),
+            'selectedProductPrice' => $selectedProductPrice,
+            'sidebarLinks' => $request->user()->sidebarLinks(),
         ]);
     }
 
@@ -82,7 +84,7 @@ class OrderController
     {
         $validated = $request->validate([
             'po_number' => ['required', 'string', 'max:100', 'unique:purchase_order,po_number'],
-            'supplier_id' => ['required', 'integer', 'exists:users,id'],
+            'supplier_id' => ['bail', 'required', 'integer', User::activeRoleRule('supplier')],
             'order_date' => ['required', 'date'],
             'payment_status' => ['required', Rule::in([PurchaseOrder::PAYMENT_PAID, PurchaseOrder::PAYMENT_UNPAID])],
             'notes' => ['nullable', 'string'],
@@ -121,10 +123,7 @@ class OrderController
                 ]);
             }
 
-            ActivityLog::create([
-                'user_id' => $request->user()?->id,
-                'action' => sprintf('Created draft purchase order %s (Total: %.2f)', $order->po_number, $totalAmount),
-            ]);
+            ActivityLog::record($request->user()?->id, sprintf('Created draft purchase order %s (Total: %.2f)', $order->po_number, $totalAmount));
 
             return $order;
         });
@@ -141,7 +140,7 @@ class OrderController
 
         return view('orders.review', [
             'order' => $order,
-            'sidebarLinks' => $this->sidebarLinks($request),
+            'sidebarLinks' => $request->user()->sidebarLinks(),
         ]);
     }
 
@@ -157,44 +156,52 @@ class OrderController
         return view('orders.show', [
             'order' => $order,
             'isSupplier' => $user?->hasRole('supplier') ?? false,
-            'sidebarLinks' => $this->sidebarLinks($request),
+            'sidebarLinks' => $request->user()->sidebarLinks(),
         ]);
     }
 
-    public function updateStatus(Request $request, PurchaseOrder $order): RedirectResponse
+    public function updatePayment(Request $request, PurchaseOrder $order): RedirectResponse
     {
         $validated = $request->validate([
-            'status' => ['required', Rule::in(array_keys(PurchaseOrder::ADMIN_STATUS_LABELS))],
-            'payment_status' => ['required', Rule::in([PurchaseOrder::PAYMENT_PAID, PurchaseOrder::PAYMENT_UNPAID])],
+            'payment_status' => ['required', 'integer', Rule::in([PurchaseOrder::PAYMENT_PAID, PurchaseOrder::PAYMENT_UNPAID])],
         ]);
 
-        $order->update([
-            'status' => $validated['status'],
-            'payment_status' => (int) $validated['payment_status'],
-        ]);
+        $order->update(['payment_status' => (int) $validated['payment_status']]);
 
         return redirect()->route('admin.orders.show', $order)
-            ->with('success', 'Purchase order updated.');
+            ->with('success', 'Payment status updated.');
+    }
+
+    public function cancel(PurchaseOrder $order): RedirectResponse
+    {
+        return DB::transaction(function () use ($order): RedirectResponse {
+            $lockedOrder = PurchaseOrder::lockForUpdate()->findOrFail($order->id);
+
+            if (! $lockedOrder->canCancel()) {
+                return back()->with('error', 'Only open orders with no stock received can be cancelled.');
+            }
+
+            $lockedOrder->update(['status' => 'cancelled']);
+
+            return redirect()->route('admin.orders.show', $lockedOrder)
+                ->with('success', 'Purchase order cancelled.');
+        });
     }
 
     public function placeOrder(Request $request, PurchaseOrder $order): RedirectResponse
     {
-        if ($order->status !== 'draft') {
-            return redirect()->route('admin.orders.show', $order)
-                ->with('error', 'This purchase order has already been placed.');
-        }
+        return DB::transaction(function () use ($request, $order): RedirectResponse {
+            $placed = PurchaseOrder::whereKey($order->id)->where('status', 'draft')->update(['status' => 'sent']);
+            if (! $placed) {
+                return redirect()->route('admin.orders.show', $order)
+                    ->with('error', 'Only draft orders can be placed.');
+            }
 
-        DB::transaction(function () use ($request, $order): void {
-            $order->update(['status' => 'sent']);
+            ActivityLog::record($request->user()->id, "Placed purchase order {$order->po_number}");
 
-            ActivityLog::create([
-                'user_id' => $request->user()?->id,
-                'action' => "Placed purchase order {$order->po_number}",
-            ]);
+            return redirect()->route('admin.orders.index')
+                ->with('success', "Purchase order {$order->po_number} placed successfully.");
         });
-
-        return redirect()->route('admin.orders.index')
-            ->with('success', "Purchase order {$order->po_number} placed successfully.");
     }
 
     public function approve(Request $request, PurchaseOrder $order): RedirectResponse
@@ -203,11 +210,14 @@ class OrderController
         abort_if(! $user || ! $user->hasRole('supplier'), 403);
         abort_if($order->supplier_id !== $user->id, 403);
 
-        if ($order->status !== 'sent') {
+        $approved = PurchaseOrder::whereKey($order->id)
+            ->where('supplier_id', $user->id)
+            ->where('status', 'sent')
+            ->update(['status' => 'approved']);
+
+        if (! $approved) {
             return back()->with('error', 'Only purchase orders in "Sent" status can be approved.');
         }
-
-        $order->update(['status' => 'approved']);
 
         return redirect()->route('admin.orders.show', $order)
             ->with('success', 'Purchase order approved successfully.');
@@ -215,81 +225,79 @@ class OrderController
 
     public function receive(Request $request, PurchaseOrder $order): RedirectResponse
     {
-        if ($order->status === 'draft') {
-            return back()->with('error', 'Place this purchase order before receiving stock.');
-        }
-
-        if ($order->status === 'cancelled') {
-            return back()->with('error', 'Cannot receive stock for a cancelled purchase order.');
-        }
-
         $validated = $request->validate([
-            'receive_qty' => ['required', 'array'],
+            'receipt_status' => ['nullable', Rule::in(['partially_received', 'received'])],
+            'receive_qty' => ['required_unless:receipt_status,received', 'array'],
             'receive_qty.*' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        $order->load('items.product');
+        return DB::transaction(function () use ($order, $validated): RedirectResponse {
+            $lockedOrder = PurchaseOrder::lockForUpdate()->findOrFail($order->id);
 
-        $totalReceivedNow = 0;
-
-        foreach ($order->items as $item) {
-            $qtyToReceive = (int) ($validated['receive_qty'][$item->id] ?? 0);
-            if ($qtyToReceive > $item->remainingToReceive()) {
-                return back()->withErrors([
-                    'receive_qty' => "Receive quantity for {$item->product->product_name} exceeds remaining ordered quantity ({$item->remainingToReceive()}).",
-                ]);
+            if ($lockedOrder->status === 'draft') {
+                return back()->with('error', 'Place this purchase order before receiving stock.');
             }
-            $totalReceivedNow += $qtyToReceive;
-        }
 
-        if ($totalReceivedNow === 0) {
-            return back()->withErrors(['receive_qty' => 'Please enter at least 1 quantity to receive.']);
-        }
+            if (! $lockedOrder->canReceive()) {
+                return back()->with('error', 'Cannot receive stock for a closed purchase order.');
+            }
 
-        DB::transaction(function () use ($order, $validated): void {
-            foreach ($order->items as $item) {
-                $qtyToReceive = (int) ($validated['receive_qty'][$item->id] ?? 0);
-                if ($qtyToReceive <= 0) {
+            $items = $lockedOrder->items()->orderBy('id')->lockForUpdate()->get();
+            $receiptStatus = $validated['receipt_status'] ?? null;
+            $receipts = [];
+
+            foreach ($items as $item) {
+                $remaining = $item->remainingToReceive();
+                $quantity = $receiptStatus === 'received'
+                    ? $remaining
+                    : (int) ($validated['receive_qty'][$item->id] ?? 0);
+
+                if ($quantity === 0) {
                     continue;
                 }
 
-                $item->update([
-                    'received_quantity' => $item->received_quantity + $qtyToReceive,
-                ]);
+                if ($quantity > $remaining) {
+                    return back()->withErrors([
+                        'receive_qty' => "Receive quantity for {$item->product->product_name} exceeds remaining ordered quantity ({$remaining}).",
+                    ]);
+                }
 
-                $inventory = Inventory::firstOrCreate(
-                    ['product_id' => $item->product_id],
-                    ['quantity' => 0, 'min_stock_level' => 5]
-                );
-
-                $previousQty = (int) $inventory->quantity;
-                $newQty = $previousQty + $qtyToReceive;
-
-                $inventory->update(['quantity' => $newQty]);
-                $item->product->update(['status' => Product::STATUS_AVAILABLE]);
-
+                $receipts[$item->id] = $quantity;
             }
 
-            $order->refresh()->load('items');
-            $allReceived = $order->items->every(fn (PurchaseOrderItem $i): bool => $i->received_quantity >= $i->quantity);
+            if ($receipts === []) {
+                return back()->withErrors(['receive_qty' => 'Please enter at least 1 quantity to receive.']);
+            }
 
-            $order->update([
-                'status' => $allReceived ? 'received' : 'partially_received',
-            ]);
+            $allReceived = $items->every(
+                fn (PurchaseOrderItem $item): bool => $item->remainingToReceive() === ($receipts[$item->id] ?? 0)
+            );
 
-        });
+            if ($receiptStatus === 'partially_received' && $allReceived) {
+                return back()->withErrors(['receipt_status' => 'These quantities complete the order. Select Fully Received to confirm.']);
+            }
 
-        return redirect()->route('admin.orders.show', $order)
-            ->with('success', 'Purchased products received and inventory updated.');
-    }
+            foreach ($items->sortBy('product_id') as $item) {
+                if (! isset($receipts[$item->id])) {
+                    continue;
+                }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function sidebarLinks(Request $request): array
-    {
-        $role = strtolower(trim($request->user()?->role?->name ?? 'admin'));
+                $quantity = $receipts[$item->id];
+                $item->increment('received_quantity', $quantity);
 
-        return config("sidebars.{$role}", config('sidebars.admin'));
+                // The product lock serializes first receipts when no inventory row exists yet.
+                $product = Product::lockForUpdate()->findOrFail($item->product_id);
+                $inventory = $product->inventory()->lockForUpdate()->first()
+                    ?? $product->inventory()->create(['quantity' => 0]);
+
+                $inventory->increment('quantity', $quantity);
+                $product->update(['status' => Product::STATUS_AVAILABLE]);
+            }
+
+            $lockedOrder->update(['status' => $allReceived ? 'received' : 'partially_received']);
+
+            return redirect()->route('admin.orders.show', $lockedOrder)
+                ->with('success', 'Purchased products received and inventory updated.');
+        }, 3);
     }
 }

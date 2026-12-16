@@ -17,7 +17,7 @@
                 </div>
                 <div>
                     <p class="text-gray-500 text-sm">Status</p>
-                    <p>{{ $customer->status == 1 ? 'Active' : 'Inactive' }}</p>
+                    <p>{{ $customer->statusLabel() }}</p>
                 </div>
                 <div>
                     <p class="text-gray-500 text-sm">Address</p>

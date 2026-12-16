@@ -31,7 +31,7 @@ class AdminDashboardController
             'totalOrders' => PurchaseOrder::count(),
             'unpaidOrders' => PurchaseOrder::where('payment_status', 2)->count(),
             'totalTickets' => Schema::hasTable('tickets') ? DB::table('tickets')->count() : null,
-            'lowStockItems' => Inventory::where('quantity', '<=', 5)->count(),
+            'lowStockItems' => Inventory::whereColumn('quantity', '<=', 'min_stock_level')->count(),
             'recentJobs' => $recentJobs,
         ]);
     }

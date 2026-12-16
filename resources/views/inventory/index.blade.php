@@ -87,7 +87,7 @@
             </table>
         </div>
 
-        {{ $inventories->links() }}
+        {{ $inventories->onEachSide(1)->links() }}
 
     </section>
 </x-layout>

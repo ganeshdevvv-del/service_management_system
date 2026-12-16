@@ -51,17 +51,9 @@ class LoginController
             ])->onlyInput('email');
         }
 
-        $role = strtolower(trim($user->role?->name ?? ''));
+        $route = $user->dashboardRoute();
 
-        $routes = [
-            'admin' => 'admin.dashboard',
-            'manager' => 'manager.dashboard',
-            'customer' => 'customer.dashboard',
-            'employee' => 'employee.dashboard',
-            'supplier' => 'supplier.dashboard',
-        ];
-
-        if (! isset($routes[$role])) {
+        if ($route === null) {
             return back()->withErrors([
                 'email' => 'This account does not have a valid role.',
             ])->onlyInput('email');
@@ -70,6 +62,6 @@ class LoginController
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route($routes[$role]);
+        return redirect()->route($route);
     }
 }

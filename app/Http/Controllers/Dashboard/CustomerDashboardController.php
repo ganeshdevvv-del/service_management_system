@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Models\ActivityLog;
 use App\Models\Job;
 use App\Models\Ticket;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,13 +22,7 @@ class CustomerDashboardController
         $totalTickets = (clone $tickets)->count();
         $resolvedTickets = (clone $tickets)->whereIn('status', ['resolved', 'closed'])->count();
 
-        $activeJobsCount = Job::where('customer_id', $customerId)
-            ->where(function ($query) {
-                $query->whereNull('status')
-                    ->orWhereHas('jobStatus', function ($status) {
-                        $status->whereRaw('LOWER(title) != ?', ['completed']);
-                    });
-            })->count();
+        $activeJobsCount = Job::open()->where('customer_id', $customerId)->count();
 
         return view('dashboard.customer.index', compact(
             'totalTickets',
@@ -45,13 +40,24 @@ class CustomerDashboardController
             'priority' => ['nullable', Rule::in(Ticket::PRIORITIES)],
         ]);
 
+        $statusFilter = $filters['status'] ?? null;
+        $priorityFilter = $filters['priority'] ?? null;
+
         $query = Ticket::where('customer_id', $customerId)
             ->with('job:id,job_id,title');
 
+        if ($statusFilter !== null) {
+            $query->where('status', $statusFilter);
+        }
+
+        if ($priorityFilter !== null) {
+            $query->where('priority', $priorityFilter);
+        }
+
         return view('dashboard.customer.tickets.index', [
             'tickets' => $query->latest()->paginate(10)->withQueryString(),
-            'statusFilter' => $filters['status'] ?? null,
-            'priorityFilter' => $filters['priority'] ?? null,
+            'statusFilter' => $statusFilter,
+            'priorityFilter' => $priorityFilter,
         ]);
     }
 
@@ -69,6 +75,8 @@ class CustomerDashboardController
 
     public function storeTicket(Request $request): RedirectResponse
     {
+        abort_unless(User::activeForRole('customer')->whereKey($request->user()->id)->exists(), 403);
+
         $customerId = $request->user()->id;
 
         $data = $request->validate([
@@ -92,10 +100,7 @@ class CustomerDashboardController
             'status' => 'open',
         ]);
 
-        ActivityLog::create([
-            'user_id' => $customerId,
-            'action' => "Submitted ticket {$ticket->ticket_number}: {$ticket->subject}",
-        ]);
+        ActivityLog::record($customerId, "Submitted ticket {$ticket->ticket_number}: {$ticket->subject}");
 
         return redirect()
             ->route('customer.tickets.index')

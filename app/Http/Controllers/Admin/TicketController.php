@@ -5,12 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Models\ActivityLog;
 use App\Models\Job;
 use App\Models\JobStatus;
-use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +45,7 @@ class TicketController
             'priorityFilter' => $priorityFilter,
             'statusCounts' => $statusCounts,
             'totalTicketsCount' => $statusCounts->sum(),
-            'sidebarLinks' => $this->sidebarLinks($request),
+            'sidebarLinks' => $request->user()->sidebarLinks(),
         ]);
     }
 
@@ -65,7 +62,7 @@ class TicketController
 
         return view('tickets.show', [
             'ticket' => $ticket,
-            'sidebarLinks' => $this->sidebarLinks($request),
+            'sidebarLinks' => $request->user()->sidebarLinks(),
         ]);
     }
 
@@ -101,9 +98,9 @@ class TicketController
         return view('tickets.create-job', [
             'ticket' => $ticket,
             'jobId' => Job::generateJobId(),
-            'employees' => $this->activeEmployees(),
+            'employees' => User::activeUsersWithRole('employee'),
             'statuses' => JobStatus::orderBy('title')->get(['id', 'title']),
-            'sidebarLinks' => $this->sidebarLinks($request),
+            'sidebarLinks' => $request->user()->sidebarLinks(),
         ]);
     }
 
@@ -118,18 +115,14 @@ class TicketController
                 ->withErrors(['job' => 'A job is already linked to this ticket.']);
         }
 
-        $employeeRoleId = Role::whereRaw('LOWER(name) = ?', ['employee'])->value('id');
-
+        $request->merge(['customer_id' => $ticket->customer_id]);
         $validated = $request->validate([
+            'customer_id' => ['bail', 'required', 'integer', User::activeRoleRule('customer')],
             'job_id' => ['required', 'string', 'max:150', Rule::unique('jobs', 'job_id')],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'priority' => ['required', Rule::in(Ticket::PRIORITIES)],
-            'employee_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('users', 'id')->where('role_id', $employeeRoleId),
-            ],
+            'employee_id' => ['bail', 'nullable', 'integer', User::activeRoleRule('employee')],
             'status' => ['nullable', 'integer', Rule::exists('job_status', 'id')],
         ]);
 
@@ -151,10 +144,7 @@ class TicketController
                 'status' => $ticket->status === 'open' ? 'in_progress' : $ticket->status,
             ]);
 
-            ActivityLog::create([
-                'user_id' => $request->user()->id,
-                'action' => "Created job {$job->job_id} for ticket {$ticket->ticket_number}",
-            ]);
+            ActivityLog::record($request->user()->id, "Created job {$job->job_id} for ticket {$ticket->ticket_number}");
 
             return $job;
         });
@@ -162,33 +152,6 @@ class TicketController
         return redirect()
             ->route('tickets.show', $ticket)
             ->with('success', "Job {$job->job_id} created and linked to ticket {$ticket->ticket_number}.");
-    }
-
-    /**
-     * Resolve the sidebar links matching the current user's role.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function sidebarLinks(Request $request): array
-    {
-        $isManager = strtolower(trim($request->user()?->role?->name ?? '')) === 'manager';
-
-        return config($isManager ? 'sidebars.manager' : 'sidebars.admin');
-    }
-
-    /**
-     * Fetch active employees available for job assignment.
-     *
-     * @return Collection<int, User>
-     */
-    private function activeEmployees(): Collection
-    {
-        return User::where('status', 1)
-            ->whereHas('role', function (Builder $query): void {
-                $query->whereRaw('LOWER(name) = ?', ['employee']);
-            })
-            ->orderBy('name')
-            ->get(['id', 'name']);
     }
 
     /**

@@ -2,90 +2,22 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ActivityLog;
 use App\Models\Product;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
-class SupplierController
+class SupplierController extends RoleAccountController
 {
-    public function index(Request $request): View
-    {
-        $query = User::whereHas('role', function (Builder $q): void {
-            $q->whereRaw('LOWER(name) = ?', ['supplier']);
-        })->withCount('supplierOrders');
+    protected const string ROLE = 'supplier';
 
-        if ($request->filled('search')) {
-            $search = trim((string) $request->search);
-            $query->where(function (Builder $q) use ($search): void {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('company_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
-            });
-        }
-
-        if (in_array($request->status, ['1', '2'], true)) {
-            $query->where('status', (int) $request->status);
-        }
-
-        return view('suppliers.index', [
-            'suppliers' => $query->latest()->paginate(10)->withQueryString(),
-            'sidebarLinks' => $this->sidebarLinks($request),
-        ]);
-    }
-
-    public function create(Request $request): View
-    {
-        return view('suppliers.create', [
-            'sidebarLinks' => $this->sidebarLinks($request),
-        ]);
-    }
-
-    public function store(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'company_name' => ['nullable', 'string', 'max:150'],
-            'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-            'phone' => ['nullable', 'string', 'max:20'],
-            'address' => ['nullable', 'string'],
-            'notes' => ['nullable', 'string'],
-            'status' => ['required', 'in:1,2'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-        ]);
-
-        $supplierRole = Role::whereRaw('LOWER(name) = ?', ['supplier'])->firstOrFail();
-
-        $supplier = User::create([
-            'role_id' => $supplierRole->id,
-            'name' => $validated['name'],
-            'company_name' => $validated['company_name'] ?? null,
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? null,
-            'address' => $validated['address'] ?? null,
-            'notes' => $validated['notes'] ?? null,
-            'status' => (int) $validated['status'],
-            'password' => $validated['password'],
-        ]);
-
-        ActivityLog::create([
-            'user_id' => $request->user()?->id,
-            'action' => "Created supplier {$supplier->name}",
-        ]);
-
-        return redirect()->route('suppliers.index')
-            ->with('success', 'Supplier created successfully.');
-    }
+    protected const array COUNTS = ['supplierOrders'];
 
     public function show(Request $request, User $supplier): View
     {
-        abort_unless($supplier->hasRole('supplier'), 404);
+        abort_unless($supplier->hasRole(static::ROLE), 404);
 
         $supplier->load('supplierOrders.items.product');
 
@@ -97,59 +29,40 @@ class SupplierController
         return view('suppliers.show', [
             'supplier' => $supplier,
             'suppliedProducts' => $suppliedProducts,
-            'sidebarLinks' => $this->sidebarLinks($request),
+            'sidebarLinks' => $request->user()->sidebarLinks(),
         ]);
     }
 
     public function edit(Request $request, User $supplier): View
     {
-        abort_unless($supplier->hasRole('supplier'), 404);
-
-        return view('suppliers.edit', [
-            'supplier' => $supplier,
-            'sidebarLinks' => $this->sidebarLinks($request),
-        ]);
+        return $this->editAccount($request, $supplier);
     }
 
     public function update(Request $request, User $supplier): RedirectResponse
     {
-        abort_unless($supplier->hasRole('supplier'), 404);
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'company_name' => ['nullable', 'string', 'max:150'],
-            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($supplier->id)],
-            'phone' => ['nullable', 'string', 'max:20'],
-            'address' => ['nullable', 'string'],
-            'notes' => ['nullable', 'string'],
-            'status' => ['required', 'in:1,2'],
-        ]);
-
-        $supplier->update($validated);
-
-        ActivityLog::create([
-            'user_id' => $request->user()?->id,
-            'action' => "Updated supplier {$supplier->name}",
-        ]);
-
-        return redirect()->route('suppliers.index')
-            ->with('success', 'Supplier updated successfully.');
+        return $this->updateAccount($request, $supplier);
     }
 
     public function toggleStatus(Request $request, User $supplier): RedirectResponse
     {
-        abort_unless($supplier->hasRole('supplier'), 404);
+        abort_unless($supplier->hasRole(static::ROLE), 404);
 
-        $newStatus = (int) $supplier->status === 1 ? 2 : 1;
+        $newStatus = $supplier->nextStatus();
         $supplier->update(['status' => $newStatus]);
 
         return back()->with('success', 'Supplier status updated.');
     }
 
-    private function sidebarLinks(Request $request): array
+    public function destroy(Request $request, User $supplier): RedirectResponse
     {
-        $role = strtolower(trim($request->user()?->role?->name ?? 'admin'));
+        abort_unless($supplier->hasRole(static::ROLE), 404);
 
-        return config("sidebars.{$role}", config('sidebars.admin'));
+        if ($supplier->supplierOrders()->exists()) {
+            return back()->with('error', 'Supplier has existing purchase orders and cannot be deleted.');
+        }
+
+        $supplier->delete();
+
+        return $this->accountResponse($request, $supplier, 'deleted');
     }
 }

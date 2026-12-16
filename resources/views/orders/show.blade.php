@@ -4,7 +4,7 @@
             <div>
                 <a href="{{ route('admin.orders.index') }}" class="text-sm text-blue-600 hover:underline">&larr; Back to purchase orders</a>
                 <h2 class="mt-2 text-2xl font-semibold text-gray-900">Purchase Order: {{ $order->po_number ?: 'PO-'.$order->id }}</h2>
-                <p class="text-sm text-gray-500">Supplier: {{ $order->supplier?->name ?? 'Unknown' }} {{ $order->supplier?->company_name ? "({$order->supplier->company_name})" : '' }}</p>
+                <p class="text-sm text-gray-500">Supplier: {{ $order->supplier?->name ?? 'Unknown' }}</p>
             </div>
             <div class="flex gap-2">
                 <span class="rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800">{{ $order->statusLabel() }}</span>
@@ -55,43 +55,49 @@
                 <p class="text-sm text-gray-700">{{ $order->notes ?: '—' }}</p>
             </div>
         </div>
-              
-        {{-- Update Status --}}
+
+        @php($canReceive = ! $isSupplier && $order->canReceive())
         @unless ($isSupplier)
-            <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="flex flex-wrap items-end gap-4 rounded-xl border bg-white p-5 shadow-sm">
-                @csrf
-                @method('PATCH')
-                <label class="block text-sm font-medium text-gray-700">
-                    Order Status
-                    <select name="status" class="input-field">
-                        @if ($order->status === 'approved')
-                            <option value="approved" selected disabled>{{ $order->statusLabel() }} (current status)</option>
-                        @endif
-                        @foreach (\App\Models\PurchaseOrder::ADMIN_STATUS_LABELS as $key => $label)
-                            <option value="{{ $key }}" @selected($order->status === $key)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </label>
+            <div class="grid gap-5 rounded-xl border bg-white p-5 shadow-sm lg:grid-cols-2">
+                <form method="POST" action="{{ route('admin.orders.payment', $order) }}" class="flex flex-wrap items-end gap-3">
+                    @csrf
+                    @method('PATCH')
+                    <label class="block flex-1 text-sm font-medium text-gray-700">
+                        Payment Status
+                        <select name="payment_status" class="input-field">
+                            <option value="2" @selected((int) $order->payment_status === 2)>Not Paid</option>
+                            <option value="1" @selected((int) $order->payment_status === 1)>Paid</option>
+                        </select>
+                    </label>
 
-                <label class="block text-sm font-medium text-gray-700">
-                    Payment Status
-                    <select name="payment_status" class="input-field">
-                        <option value="2" @selected((int) $order->payment_status === 2)>Not Paid</option>
-                        <option value="1" @selected((int) $order->payment_status === 1)>Paid</option>
-                    </select>
-                </label>
+                    <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                        Update Payment
+                    </button>
+                </form>
 
-                <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
-                    Update Status
-                </button>
-            </form>
+                @if ($canReceive)
+                    <div class="flex flex-wrap items-end gap-3">
+                        <label class="block flex-1 text-sm font-medium text-gray-700">
+                            Order Status
+                            <select name="receipt_status" form="receive-stock" class="input-field">
+                                <option value="">From quantities</option>
+                                <option value="partially_received">Partially Received</option>
+                                <option value="received">Fully Received</option>
+                            </select>
+                        </label>
+                        <button type="submit" form="receive-stock" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                            Update Status
+                        </button>
+                    </div>
+                    <p class="text-sm text-gray-600 lg:col-span-2">For a partial delivery, enter quantities under Receive Now. Fully Received adds all remaining units to inventory.</p>
+                @endif
+            </div>
         @endunless
 
-        {{-- Receive Purchased Products --}}
         <div class="rounded-xl border bg-white p-5 shadow-sm">
             <h3 class="mb-4 text-lg font-semibold text-gray-900">Order Items &amp; Stock Receiving</h3>
 
-            <form method="POST" action="{{ route('admin.orders.receive', $order) }}">
+            <form id="receive-stock" method="POST" action="{{ route('admin.orders.receive', $order) }}">
                 @csrf
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
@@ -102,9 +108,9 @@
                                 <th class="p-3">Ordered</th>
                                 <th class="p-3">Received</th>
                                 <th class="p-3">Subtotal</th>
-                                @unless ($isSupplier)
+                                @if ($canReceive)
                                     <th class="p-3">Receive Now</th>
-                                @endunless
+                                @endif
                             </tr>
                         </thead>
                         <tbody>
@@ -115,9 +121,9 @@
                                     <td class="p-3">{{ $item->quantity }}</td>
                                     <td class="p-3">{{ $item->received_quantity }}</td>
                                     <td class="p-3 font-medium">₹{{ number_format($item->subtotal(), 2) }}</td>
-                                    @unless ($isSupplier)
+                                    @if ($canReceive)
                                         <td class="p-3">
-                                            @if ($item->remainingToReceive() > 0 && $order->status !== 'cancelled')
+                                            @if ($item->remainingToReceive() > 0)
                                                 <input
                                                     type="number"
                                                     name="receive_qty[{{ $item->id }}]"
@@ -131,23 +137,30 @@
                                                 <span class="text-xs text-green-700">Fully received</span>
                                             @endif
                                         </td>
-                                    @endunless
+                                    @endif
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
 
-                @unless ($isSupplier)
-                    @if ($order->status !== 'received' && $order->status !== 'cancelled')
-                        <div class="mt-4 flex justify-end">
-                            <button type="submit" class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">
-                                Receive Stock &amp; Update Inventory
-                            </button>
-                        </div>
-                    @endif
-                @endunless
+                @if ($canReceive)
+                    <div class="mt-4 flex justify-end">
+                        <button type="submit" class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">
+                            Receive Stock &amp; Update Inventory
+                        </button>
+                    </div>
+                @endif
             </form>
         </div>
+        @if (! $isSupplier && $order->canCancel())
+            <form method="POST" action="{{ route('admin.orders.cancel', $order) }}" class="flex justify-end">
+                @csrf
+                @method('PATCH')
+                <button type="submit" class="rounded-lg border border-red-600 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">
+                    Cancel Purchase Order
+                </button>
+            </form>
+        @endif
     </section>
 </x-layout>

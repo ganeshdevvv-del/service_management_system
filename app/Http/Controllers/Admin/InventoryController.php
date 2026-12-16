@@ -33,17 +33,7 @@ class InventoryController
             'inventories' => $inventories,
             'lowStockCount' => $lowStockCount,
             'totalUnits' => $totalUnits,
-            'sidebarLinks' => $this->sidebarLinks($request),
+            'sidebarLinks' => $request->user()->sidebarLinks(),
         ]);
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function sidebarLinks(Request $request): array
-    {
-        $role = strtolower(trim($request->user()?->role?->name ?? 'admin'));
-
-        return config("sidebars.{$role}", config('sidebars.admin'));
     }
 }

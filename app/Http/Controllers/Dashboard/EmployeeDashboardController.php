@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Dashboard;
 
+use App\Mail\JobCompletedEmail;
 use App\Models\Job;
-use App\Models\JobHistory;
 use App\Models\JobStatus;
 use App\Models\User;
 use App\Notifications\JobCompletedNotification;
@@ -14,25 +14,24 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class EmployeeDashboardController
 {
     public function index(Request $request): View
     {
-        $employeeId = $request->user()->id;
+        $employee = $request->user();
 
         return view('dashboard.employee.index', [
-            'totalJobs' => $this->jobsForEmployee($employeeId)->count(),
-            'pendingJobs' => $this->jobsForEmployee($employeeId)
+            'totalJobs' => $employee->jobsAsEmployee()->count(),
+            'pendingJobs' => $employee->jobsAsEmployee()
                 ->whereHas('jobStatus', function (Builder $query): void {
                     $query->whereIn('title', ['New', 'Pending', 'Assigned', 'In Progress', 'On Hold']);
                 })
                 ->count(),
-            'availableJobsCount' => Job::whereNull('employee_id')->count(),
-            'recentCompletedJobs' => $this->jobsForEmployee($employeeId)
-                ->whereHas('jobStatus', function (Builder $query): void {
-                    $query->where('title', 'Completed');
-                })
+            'availableJobsCount' => Job::available()->count(),
+            'recentCompletedJobs' => $employee->jobsAsEmployee()
+                ->whereRelation('jobStatus', 'title', 'Completed')
                 ->with('customer:id,name')
                 ->latest('updated_at')
                 ->limit(5)
@@ -42,7 +41,7 @@ class EmployeeDashboardController
 
     public function jobs(Request $request): View
     {
-        $employeeId = $request->user()->id;
+        $employee = $request->user();
         $filters = $request->validate([
             'tab' => ['nullable', Rule::in(['assigned', 'available'])],
             'priority' => ['nullable', Rule::in(['low', 'medium', 'high'])],
@@ -50,59 +49,62 @@ class EmployeeDashboardController
 
         $activeTab = $filters['tab'] ?? 'assigned';
         $priority = $filters['priority'] ?? null;
+        $showingCompleted = $activeTab === 'assigned' && $request->boolean('completed');
 
-        $assignedJobs = $this->jobsForEmployee($employeeId)
-            ->with(['customer', 'jobStatus']);
-
-        $availableJobs = Job::whereNull('employee_id')
-            ->with(['customer', 'jobStatus']);
-
-        if ($request->boolean('completed')) {
-            $assignedJobs->whereHas('jobStatus', function (Builder $query): void {
-                $query->where('title', 'Completed');
-            });
+        if ($activeTab === 'available') {
+            $jobs = Job::available()->with('customer:id,name');
+        } else {
+            $jobs = $employee->jobsAsEmployee()->with(['customer:id,name', 'jobStatus:id,title']);
         }
 
         if ($priority !== null) {
-            $assignedJobs->where('priority', $priority);
-            $availableJobs->where('priority', $priority);
+            $jobs->where('priority', $priority);
         }
 
+        $completedJobs = null;
+        if ($activeTab === 'assigned') {
+            $completed = (clone $jobs)->whereRelation('jobStatus', 'title', 'Completed');
+            if ($showingCompleted) {
+                $jobs = $completed;
+            } else {
+                $completedJobs = $completed->count();
+            }
+        }
+
+        $jobs = $jobs->latest()->orderByDesc('id')->paginate(10)->withQueryString();
+
         return view('dashboard.employee.jobs.index', [
-            'completedJobs' => $this->jobsForEmployee($employeeId)
-                ->whereHas('jobStatus', function (Builder $query): void {
-                    $query->where('title', 'Completed');
-                })
-                ->count(),
-            'showingCompleted' => $request->boolean('completed'),
             'activeTab' => $activeTab,
             'priorityFilter' => $priority,
-            'assignedJobs' => $assignedJobs->latest()->get(),
-            'availableJobs' => $availableJobs->latest()->get(),
-            'statuses' => JobStatus::orderBy('id')->get(),
+            'showingCompleted' => $showingCompleted,
+            'jobs' => $jobs,
+            'completedJobs' => $showingCompleted ? $jobs->total() : $completedJobs,
+            'statuses' => $activeTab === 'assigned' && ! $showingCompleted
+                ? JobStatus::orderBy('id')->get(['id', 'title'])
+                : [],
         ]);
     }
 
     public function claimJob(Request $request, Job $job): RedirectResponse
     {
-        if ($job->employee_id !== null) {
-            return back()->withErrors(['job' => 'This job is already assigned.']);
-        }
+        $employee = $request->user();
+        abort_unless(User::activeForRole('employee')->whereKey($employee->id)->exists(), 403);
 
-        $employeeId = $request->user()->id;
-        $assignedStatusId = JobStatus::whereRaw('LOWER(title) = ?', ['assigned'])->value('id');
+        DB::transaction(function () use ($employee, $job): void {
+            $availableJob = Job::available()->lockForUpdate()->find($job->id);
+            if (! $availableJob) {
+                throw ValidationException::withMessages(['job' => 'This job is no longer available.']);
+            }
 
-        $job->update(array_filter([
-            'employee_id' => $employeeId,
-            'status' => $assignedStatusId,
-        ]));
+            $assignedStatusId = JobStatus::whereRaw('LOWER(title) = ?', ['assigned'])->value('id');
 
-        JobHistory::create([
-            'job_id' => $job->id,
-            'user_id' => $employeeId,
-            'status_title' => $job->jobStatus?->title,
-            'note' => 'Job claimed by '.$request->user()->name,
-        ]);
+            $availableJob->update(array_filter([
+                'employee_id' => $employee->id,
+                'status' => $assignedStatusId,
+            ]));
+
+            $availableJob->recordHistory($employee, 'Job claimed by '.$employee->name);
+        });
 
         return redirect()->route('employee.jobs.index')
             ->with('success', 'Job assigned to you.');
@@ -110,17 +112,17 @@ class EmployeeDashboardController
 
     public function unassignJob(Request $request, Job $job): RedirectResponse
     {
-        $employeeId = $request->user()->id;
-        abort_unless($this->employeeOwnsJob($job, $employeeId), 404);
+        $employee = $request->user();
+        DB::transaction(function () use ($employee, $job): void {
+            $ownedJob = $employee->jobsAsEmployee()->lockForUpdate()->findOrFail($job->id);
+            if ($ownedJob->isClosed()) {
+                throw ValidationException::withMessages(['job' => 'Closed jobs cannot be unassigned.']);
+            }
 
-        $job->update(['employee_id' => null]);
+            $ownedJob->update(['employee_id' => null]);
 
-        JobHistory::create([
-            'job_id' => $job->id,
-            'user_id' => $employeeId,
-            'status_title' => $job->jobStatus?->title,
-            'note' => $request->user()->name.' removed themselves from this job',
-        ]);
+            $ownedJob->recordHistory($employee, $employee->name.' removed themselves from this job');
+        });
 
         return redirect()->route('employee.jobs.index')
             ->with('success', 'Job removed successfully.');
@@ -128,8 +130,8 @@ class EmployeeDashboardController
 
     public function updateStatus(Request $request, Job $job): RedirectResponse
     {
-        $employeeId = $request->user()->id;
-        abort_unless($this->employeeOwnsJob($job, $employeeId), 404);
+        $employee = $request->user();
+        abort_unless((int) $job->employee_id === $employee->id, 404);
 
         $validated = $request->validate([
             'status' => ['required', 'integer', Rule::exists('job_status', 'id')],
@@ -138,58 +140,50 @@ class EmployeeDashboardController
 
         $status = JobStatus::findOrFail($validated['status']);
 
-        $job->update([
-            'status' => $status->id,
-        ]);
+        $updatedJob = DB::transaction(function () use ($job, $employee, $validated, $status): ?Job {
+            $ownedJob = $employee->jobsAsEmployee()->lockForUpdate()->findOrFail($job->id);
 
-        $note = ! empty($validated['note'])
-            ? $validated['note']
-            : "Status updated to {$status->title}";
-
-        JobHistory::create([
-            'job_id' => $job->id,
-            'user_id' => $employeeId,
-            'status_title' => $status->title,
-            'note' => $note,
-        ]);
-
-        if (strtolower($status->title) === 'completed') {
-            $managers = User::where('status', 1)
-                ->whereHas('role', function (Builder $q): void {
-                    $q->whereIn(DB::raw('LOWER(name)'), ['admin', 'manager']);
-                })
-                ->get();
-
-            foreach ($managers as $manager) {
-                $manager->notify(new JobCompletedNotification($job, $request->user()->name));
-
-                try {
-                    Mail::raw(
-                        "Job {$job->job_id} ({$job->title}) was completed by {$request->user()->name}.",
-                        function ($message) use ($manager, $job): void {
-                            $message->to($manager->email)->subject("Job Completed: {$job->job_id}");
-                        }
-                    );
-                } catch (\Throwable) {
-                    // Ignore mail transport errors locally.
-                }
+            if ($status->isCompleted() && $ownedJob->jobStatus?->isCompleted()) {
+                return null;
             }
+
+            if ($ownedJob->isClosed()) {
+                throw ValidationException::withMessages(['status' => 'Only an administrator or manager can reopen a closed job.']);
+            }
+
+            $ownedJob->update(['status' => $status->id]);
+            $ownedJob->setRelation('jobStatus', $status);
+
+            $ownedJob->recordHistory($employee, $validated['note'] ?? "Status updated to {$status->title}");
+
+            return $ownedJob;
+        });
+
+        if (! $updatedJob) {
+            return redirect()->route('employee.jobs.index')
+                ->with('success', 'This job was already completed. No changes were made.');
+        }
+
+        if ($status->isCompleted()) {
+            $this->notifyManagers($updatedJob, $employee->name);
         }
 
         return redirect()->route('employee.jobs.index')
             ->with('success', 'Job status and work notes updated.');
     }
 
-    /**
-     * @return Builder<Job>
-     */
-    private function jobsForEmployee(int $employeeId): Builder
+    private function notifyManagers(Job $job, string $completedBy): void
     {
-        return Job::where('employee_id', $employeeId);
-    }
+        $managers = User::where('status', 1)
+            ->whereHas('role', function (Builder $q): void {
+                $q->whereIn(DB::raw('LOWER(name)'), ['admin', 'manager']);
+            })
+            ->get();
 
-    private function employeeOwnsJob(Job $job, int $employeeId): bool
-    {
-        return (int) $job->employee_id === $employeeId;
+        foreach ($managers as $manager) {
+            $manager->notify(new JobCompletedNotification($job, $completedBy));
+
+            Mail::to($manager)->queue(new JobCompletedEmail($job->job_id, $job->title, $completedBy));
+        }
     }
 }

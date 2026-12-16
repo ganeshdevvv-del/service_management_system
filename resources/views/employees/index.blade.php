@@ -3,7 +3,7 @@
         <header class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h2 class="text-2xl font-semibold text-gray-900">Employees</h2>
-                <p class="text-sm text-gray-500">Manage technicians, departments, and job history.</p>
+                <p class="text-sm text-gray-500">Manage technicians and job history.</p>
             </div>
             <a href="{{ route('employees.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
                 + Add Employee
@@ -17,7 +17,7 @@
         <form method="GET" action="{{ route('employees.index') }}" class="flex flex-wrap items-end gap-3 rounded-xl border bg-white p-4 shadow-sm">
             <div class="min-w-56 flex-1">
                 <label for="search" class="mb-1 block text-sm font-medium">Search</label>
-                <input type="search" name="search" id="search" value="{{ request('search') }}" placeholder="Name, email, department, or designation" class="w-full rounded-lg border px-3 py-2 text-sm">
+                <input type="search" name="search" id="search" value="{{ request('search') }}" placeholder="Name, email, or phone" class="w-full rounded-lg border px-3 py-2 text-sm">
             </div>
 
             <div>
@@ -53,7 +53,7 @@
                             </td>
                             <td class="p-4">
                                 <span class="rounded-full px-3 py-1 text-xs {{ (int) $employee->status === 1 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
-                                    {{ (int) $employee->status === 1 ? 'Active' : 'Inactive' }}
+                                    {{ $employee->statusLabel() }}
                                 </span>
                             </td>
                             <td class="p-4 text-right">
@@ -63,7 +63,7 @@
                                     <form method="POST" action="{{ route('employees.toggle-status', $employee) }}">
                                         @csrf
                                         @method('PATCH')
-                                        <button type="submit" class="text-amber-600 hover:underline">
+                                        <button type="submit" class="cursor-pointer text-amber-600 hover:underline">
                                             {{ (int) $employee->status === 1 ? 'Deactivate' : 'Activate' }}
                                         </button>
                                     </form>
@@ -79,6 +79,6 @@
             </table>
         </div>
 
-        {{ $employees->links() }}
+        {{ $employees->onEachSide(1)->links() }}
     </section>
 </x-layout>

@@ -10,40 +10,17 @@ class ActivityLogController
 {
     public function index(): View
     {
-        $crudActions = [
-            'Created job %',
-            'Updated job details %',
-            'Deleted job %',
-            'Created user %',
-            'Updated user %',
-            'Deleted user %',
-            'Created customer %',
-            'Updated customer %',
-            'Deleted customer %',
-            'Created employee %',
-            'Updated employee %',
-            'Deleted employee %',
-            'Created supplier %',
-            'Updated supplier %',
-            'Deleted supplier %',
-            'Created ticket %',
-            'Submitted ticket %',
-            'Updated ticket details %',
-            'Deleted ticket %',
-            'Created product %',
-            'Updated product %',
-            'Deleted product %',
-            'Created purchase order %',
-        ];
-
-        $activityLogs = ActivityLog::query()
-            ->where(function (Builder $query) use ($crudActions): void {
-                foreach ($crudActions as $index => $actionPattern) {
-                    $method = $index === 0 ? 'where' : 'orWhere';
-                    $query->{$method}('action', 'like', $actionPattern);
-                }
+        $activityLogs = ActivityLog::with('user:id,name')
+            ->where(function (Builder $query): void {
+                $query->where('action', 'like', '%job%')
+                    ->orWhere('action', 'like', '%user%')
+                    ->orWhere('action', 'like', '%customer%')
+                    ->orWhere('action', 'like', '%employee%')
+                    ->orWhere('action', 'like', '%supplier%')
+                    ->orWhere('action', 'like', '%ticket%')
+                    ->orWhere('action', 'like', '%product%')
+                    ->orWhere('action', 'like', '%purchase order%');
             })
-            ->with('user:id,name')
             ->latest()
             ->paginate(15);
 

@@ -14,6 +14,11 @@ class ActivityLog extends Model
     /** @use HasFactory<ActivityLogFactory> */
     use HasFactory;
 
+    public static function record(?int $userId, string $action): void
+    {
+        self::create(['user_id' => $userId, 'action' => $action]);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

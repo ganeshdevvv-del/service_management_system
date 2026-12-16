@@ -5,7 +5,6 @@
                 <div>
                     <a href="{{ route('suppliers.index') }}" class="text-sm text-blue-600 hover:underline">&larr; Back to suppliers</a>
                     <h2 class="mt-2 text-2xl font-semibold text-gray-900">{{ $supplier->name }}</h2>
-                    <p class="text-sm text-gray-500">{{ $supplier->company_name ?: 'Supplier Account' }}</p>
                 </div>
                 <a href="{{ route('suppliers.edit', $supplier) }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700">Edit Supplier</a>
             </div>
@@ -21,7 +20,7 @@
                 </div>
                 <div>
                     <p class="text-xs text-gray-500">Status</p>
-                    <p class="font-medium">{{ (int) $supplier->status === 1 ? 'Active' : 'Inactive' }}</p>
+                    <p class="font-medium">{{ $supplier->statusLabel() }}</p>
                 </div>
                 <div>
                     <p class="text-xs text-gray-500">Address</p>

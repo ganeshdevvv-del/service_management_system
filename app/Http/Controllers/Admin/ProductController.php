@@ -43,7 +43,7 @@ class ProductController
             ->value('total_value');
 
         $products = $productsQuery->paginate(10)->withQueryString();
-        $sidebarLinks = $this->sidebarLinks($request);
+        $sidebarLinks = $request->user()->sidebarLinks();
 
         return view('products.index', compact(
             'products',
@@ -61,7 +61,7 @@ class ProductController
     public function create(Request $request): View
     {
         return view('products.create', [
-            'sidebarLinks' => $this->sidebarLinks($request),
+            'sidebarLinks' => $request->user()->sidebarLinks(),
         ]);
     }
 
@@ -92,7 +92,7 @@ class ProductController
                 'min_stock_level' => 5,
             ]);
 
-            $this->logAction($request, "Created product {$product->product_name} (Stock: {$quantity})");
+            ActivityLog::record($request->user()?->id, "Created product {$product->product_name} (Stock: {$quantity})");
 
             return $product;
         });
@@ -111,7 +111,7 @@ class ProductController
 
         return view('products.show', [
             'product' => $product,
-            'sidebarLinks' => $this->sidebarLinks($request),
+            'sidebarLinks' => $request->user()->sidebarLinks(),
         ]);
     }
 
@@ -124,7 +124,7 @@ class ProductController
 
         return view('products.edit', [
             'product' => $product,
-            'sidebarLinks' => $this->sidebarLinks($request),
+            'sidebarLinks' => $request->user()->sidebarLinks(),
         ]);
     }
 
@@ -152,7 +152,7 @@ class ProductController
                 ['quantity' => $quantity],
             );
 
-            $this->logAction($request, "Updated product {$product->product_name}");
+            ActivityLog::record($request->user()?->id, "Updated product {$product->product_name}");
         });
 
         return redirect()
@@ -175,34 +175,6 @@ class ProductController
     }
 
     /**
-     * Quickly update a product's stock quantity from the dashboard or details page.
-     */
-    public function updateStock(Request $request, Product $product): RedirectResponse
-    {
-        $validated = $request->validate([
-            'quantity' => ['required', 'integer', 'min:0'],
-        ]);
-
-        $quantity = (int) $validated['quantity'];
-
-        DB::transaction(function () use ($product, $quantity): void {
-            $product->inventory()->updateOrCreate(
-                ['product_id' => $product->id],
-                ['quantity' => $quantity],
-            );
-
-            if ($quantity === 0) {
-                $product->update(['status' => Product::STATUS_OUT_OF_STOCK]);
-            } elseif (! $product->isAvailable()) {
-                $product->update(['status' => Product::STATUS_AVAILABLE]);
-            }
-
-        });
-
-        return back()->with('success', "Stock for \"{$product->product_name}\" updated to {$quantity}.");
-    }
-
-    /**
      * Remove a product if it is not linked to any purchase orders.
      */
     public function destroy(Request $request, Product $product): RedirectResponse
@@ -222,7 +194,7 @@ class ProductController
 
             $product->delete();
 
-            $this->logAction($request, "Deleted product {$productName}");
+            ActivityLog::record($request->user()?->id, "Deleted product {$productName}");
         });
 
         return redirect()
@@ -274,26 +246,5 @@ class ProductController
         }
 
         return $product->image;
-    }
-
-    /**
-     * Record a product-related activity log entry when an authenticated user is present.
-     */
-    private function logAction(Request $request, string $action): void
-    {
-        ActivityLog::create([
-            'user_id' => $request->user()?->id,
-            'action' => $action,
-        ]);
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function sidebarLinks(Request $request): array
-    {
-        $role = strtolower(trim($request->user()?->role?->name ?? 'admin'));
-
-        return config("sidebars.{$role}", config('sidebars.admin'));
     }
 }

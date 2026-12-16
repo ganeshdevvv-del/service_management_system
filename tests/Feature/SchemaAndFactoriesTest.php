@@ -14,22 +14,21 @@ use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class SchemaAndFactoriesTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     public function test_all_expected_tables_and_columns_exist(): void
     {
         $expectedSchema = [
             'users' => [
                 'id', 'role_id', 'name', 'email', 'email_verified_at', 'password',
-                'remember_token', 'phone', 'address', 'gender', 'department',
-                'designation', 'company_name', 'notes', 'status', 'profile',
-                'created_at', 'updated_at', 'deleted_at',
+                'remember_token', 'phone', 'address', 'gender', 'notes', 'status',
+                'profile', 'created_at', 'updated_at', 'deleted_at',
             ],
             'roles' => ['id', 'name', 'description', 'status', 'created_at', 'updated_at'],
             'jobs' => [
@@ -58,8 +57,9 @@ class SchemaAndFactoriesTest extends TestCase
             ],
             'activity_logs' => ['id', 'user_id', 'action', 'created_at', 'updated_at'],
             'notifications' => ['id', 'type', 'notifiable_type', 'notifiable_id', 'data', 'read_at', 'created_at', 'updated_at'],
-            'cache' => ['key', 'value', 'expiration'],
-            'cache_locks' => ['key', 'owner', 'expiration'],
+            'queue_jobs' => ['id', 'queue', 'payload', 'attempts', 'reserved_at', 'available_at', 'created_at'],
+            'failed_jobs' => ['id', 'uuid', 'connection', 'queue', 'payload', 'exception', 'failed_at'],
+            'job_batches' => ['id', 'name', 'total_jobs', 'pending_jobs', 'failed_jobs', 'failed_job_ids', 'options', 'cancelled_at', 'created_at', 'finished_at'],
         ];
 
         foreach ($expectedSchema as $table => $columns) {

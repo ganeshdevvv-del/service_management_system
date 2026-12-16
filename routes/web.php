@@ -52,6 +52,8 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/jobs', [JobManagementController::class, 'index'])->name('jobs.page');
             Route::get('/jobs/create', [JobManagementController::class, 'create'])->name('jobs.create-page');
             Route::post('/jobs', [JobManagementController::class, 'store'])->name('jobs.store-page');
+            Route::get('/jobs/{job}/edit', [JobManagementController::class, 'edit'])->name('jobs.edit');
+            Route::put('/jobs/{job}', [JobManagementController::class, 'update'])->name('jobs.update');
             Route::patch('/jobs/{job}/assign', [JobManagementController::class, 'assign'])->name('jobs.assign');
             Route::patch('/jobs/{job}/status', [JobManagementController::class, 'updateStatus'])->name('jobs.status');
         });
@@ -76,8 +78,6 @@ Route::middleware('auth')->group(function (): void {
             Route::resource('products', ProductController::class);
             Route::patch('/products/{product}/status', [ProductController::class, 'toggleStatus'])
                 ->name('products.toggle-status');
-            Route::patch('/products/{product}/stock', [ProductController::class, 'updateStock'])
-                ->name('products.update-stock');
             Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
         });
 
@@ -110,7 +110,8 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:admin')->group(function (): void {
         Route::post('/orders', [OrderController::class, 'store'])->name('admin.orders.store');
         Route::patch('/orders/{order}/place', [OrderController::class, 'placeOrder'])->name('admin.orders.place');
-        Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('admin.orders.status');
+        Route::patch('/orders/{order}/payment', [OrderController::class, 'updatePayment'])->name('admin.orders.payment');
+        Route::patch('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('admin.orders.cancel');
         Route::post('/orders/{order}/receive', [OrderController::class, 'receive'])->name('admin.orders.receive');
     });
 

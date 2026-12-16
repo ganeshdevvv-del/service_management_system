@@ -25,12 +25,9 @@ class UserController
             'status' => ['nullable', Rule::in(['1', '2'])],
         ]);
         $teamRole = $validatedFilters['team'] ?? 'employee';
-        $users = User::with('role')
-            ->whereHas('role', function (Builder $query) use ($teamRole): void {
-                $query->whereRaw('LOWER(name) = ?', [$teamRole]);
-            });
+        $users = User::forRole($teamRole)->with('role');
 
-        $users = $this->applySearch($users, $request);
+        User::applySearch($users, $validatedFilters['search'] ?? null);
 
         if (isset($validatedFilters['status'])) {
             $users->where('status', (int) $validatedFilters['status']);
@@ -56,7 +53,7 @@ class UserController
         ]);
 
         $users = User::with('role');
-        $users = $this->applySearch($users, $request);
+        User::applySearch($users, $validatedFilters['search'] ?? null);
 
         if (isset($validatedFilters['role_id'])) {
             $users->where('role_id', (int) $validatedFilters['role_id']);
@@ -92,9 +89,6 @@ class UserController
             'phone' => ['nullable', 'string', 'max:20'],
             'address' => ['nullable', 'string'],
             'gender' => ['nullable', Rule::in(['Female', 'Male', 'Other', 'Prefer not to say'])],
-            'department' => ['nullable', 'string', 'max:150'],
-            'designation' => ['nullable', 'string', 'max:150'],
-            'company_name' => ['nullable', 'string', 'max:150'],
             'notes' => ['nullable', 'string'],
             'status' => ['required', 'in:1,2'],
             'profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -107,10 +101,9 @@ class UserController
 
         $user = User::create($data);
 
-        ActivityLog::create([
-            'user_id' => $request->user()?->id,
-            'action' => "Created user {$user->name} ({$user->email})",
-        ]);
+        $user->sendWelcomeEmail();
+
+        ActivityLog::record($request->user()?->id, "Created user {$user->name} ({$user->email})");
 
         return redirect()->route('admin.users.index')
             ->with('success', 'User created successfully.');
@@ -142,9 +135,6 @@ class UserController
             'phone' => ['nullable', 'string', 'max:20'],
             'address' => ['nullable', 'string'],
             'gender' => ['nullable', Rule::in(['Female', 'Male', 'Other', 'Prefer not to say'])],
-            'department' => ['nullable', 'string', 'max:150'],
-            'designation' => ['nullable', 'string', 'max:150'],
-            'company_name' => ['nullable', 'string', 'max:150'],
             'notes' => ['nullable', 'string'],
             'status' => ['required', 'in:1,2'],
             'profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -177,10 +167,7 @@ class UserController
             Storage::disk('public')->delete($oldProfile);
         }
 
-        ActivityLog::create([
-            'user_id' => $request->user()?->id,
-            'action' => "Updated user {$user->name}",
-        ]);
+        ActivityLog::record($request->user()?->id, "Updated user {$user->name}");
 
         return redirect()->route('admin.users.index')
             ->with('success', 'User updated successfully.');
@@ -188,7 +175,7 @@ class UserController
 
     public function toggleStatus(Request $request, User $user): RedirectResponse
     {
-        $newStatus = (int) $user->status === 1 ? 2 : 1;
+        $newStatus = $user->nextStatus();
 
         if ($user->id === $request->user()?->id && $newStatus !== 1) {
             return back()->with('error', 'You cannot deactivate your own account.');
@@ -200,7 +187,7 @@ class UserController
 
         $user->update(['status' => $newStatus]);
 
-        $statusLabel = $newStatus === 1 ? 'Active' : 'Inactive';
+        $statusLabel = $user->statusLabel();
 
         return back()->with('success', "User {$user->name} is now {$statusLabel}.");
     }
@@ -236,10 +223,7 @@ class UserController
             Storage::disk('public')->delete($profilePath);
         }
 
-        ActivityLog::create([
-            'user_id' => $actor?->id,
-            'action' => "Deleted user {$userName}",
-        ]);
+        ActivityLog::record($actor?->id, "Deleted user {$userName}");
 
         if ($isDeletingCurrentAccount) {
             Auth::logout();
@@ -250,21 +234,6 @@ class UserController
         }
 
         return back()->with('success', 'User deleted successfully.');
-    }
-
-    private function applySearch(Builder $users, Request $request): Builder
-    {
-        if ($request->filled('search')) {
-            $search = trim((string) $request->input('search'));
-
-            $users->where(function (Builder $query) use ($search): void {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
-            });
-        }
-
-        return $users;
     }
 
     private function isLastActiveAdministrator(User $user): bool

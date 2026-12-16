@@ -11,7 +11,6 @@ use Illuminate\Http\Request;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: [__DIR__.'/../routes/web.php', __DIR__.'/../routes/auth.php'],
-        commands: __DIR__.'/../routes/console.php',
         channels: __DIR__.'/../routes/channels.php',
         health: '/up',
     )
@@ -21,18 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->redirectUsersTo(function (Request $request): string {
-            $routes = [
-                'admin' => 'admin.dashboard',
-                'manager' => 'manager.dashboard',
-                'customer' => 'customer.dashboard',
-                'employee' => 'employee.dashboard',
-                'supplier' => 'supplier.dashboard',
-            ];
-            $role = strtolower(trim($request->user()?->role?->name ?? ''));
+            $route = $request->user()?->dashboardRoute();
+            abort_if($route === null, 403);
 
-            abort_unless(isset($routes[$role]), 403);
-
-            return route($routes[$role]);
+            return route($route);
         });
 
         $middleware->alias([

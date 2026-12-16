@@ -35,9 +35,6 @@ class UserFactory extends Factory
             'phone' => fake()->numerify('9#########'),
             'address' => fake()->address(),
             'gender' => fake()->randomElement(['Male', 'Female', 'Other', 'Prefer not to say']),
-            'department' => null,
-            'designation' => null,
-            'company_name' => null,
             'notes' => null,
             'status' => 1,
             'profile' => null,
@@ -85,10 +82,7 @@ class UserFactory extends Factory
      */
     public function employee(): static
     {
-        return $this->withRole('Employee', [
-            'department' => 'Field Service',
-            'designation' => 'Technician',
-        ]);
+        return $this->withRole('Employee');
     }
 
     /**
@@ -104,9 +98,7 @@ class UserFactory extends Factory
      */
     public function supplier(): static
     {
-        return $this->withRole('Supplier', [
-            'company_name' => fake()->company(),
-        ]);
+        return $this->withRole('Supplier');
     }
 
     /**

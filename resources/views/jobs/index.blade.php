@@ -91,6 +91,6 @@
             </table>
         </div>
 
-        {{ $jobs->links() }}
+        {{ $jobs->onEachSide(1)->links() }}
     </div>
 </x-layout>

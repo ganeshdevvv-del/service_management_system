@@ -6,11 +6,10 @@ use App\Models\ActivityLog;
 use App\Models\Job;
 use App\Models\JobHistory;
 use App\Models\JobStatus;
-use App\Models\Role;
 use App\Models\User;
+use App\Notifications\JobAssignedNotification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +25,7 @@ class JobManagementController
         $jobs = Job::query();
 
         if ($showingPending) {
-            $jobs = $this->pendingJobs();
+            $jobs = Job::available();
         } elseif ($showingAssigned) {
             $jobs = $this->assignedJobs();
         } elseif ($showingCompleted) {
@@ -46,51 +45,66 @@ class JobManagementController
             $jobs->where('employee_id', $empId);
         }
 
-        $isManager = strtolower(trim($request->user()->role?->name ?? '')) === 'manager';
-        $routePrefix = $isManager ? 'manager' : 'admin';
-
         return view('jobs.index', [
             'jobs' => $jobs->with(['customer:id,name', 'employee:id,name', 'jobStatus:id,title'])
                 ->latest()
                 ->paginate(10)
                 ->withQueryString(),
-            'employees' => $this->activeUsersWithRole('employee'),
-            'pendingCount' => $this->pendingJobs()->count(),
+            'employees' => User::activeUsersWithRole('employee'),
+            'pendingCount' => Job::available()->count(),
             'assignedCount' => $this->assignedJobs()->count(),
             'completedCount' => $this->completedJobs()->count(),
             'showingPending' => $showingPending,
             'showingAssigned' => $showingAssigned,
             'showingCompleted' => $showingCompleted,
-            'routePrefix' => $routePrefix,
-            'sidebarLinks' => config("sidebars.{$routePrefix}"),
+            'sidebarLinks' => $request->user()->sidebarLinks(),
         ]);
     }
 
     public function create(Request $request): View
     {
-        $isManager = strtolower(trim($request->user()->role?->name ?? '')) === 'manager';
+        return view('jobs.create', ['jobId' => Job::generateJobId()] + $this->jobFormData($request));
+    }
 
-        return view('jobs.create', [
-            'jobId' => Job::generateJobId(),
-            'customers' => $this->activeUsersWithRole('customer'),
-            'employees' => $this->activeUsersWithRole('employee'),
+    public function edit(Request $request, Job $job): View
+    {
+        return view('jobs.edit', ['job' => $job] + $this->jobFormData($request));
+    }
+
+    /** @return array{customers: mixed, employees: mixed, statuses: mixed, sidebarLinks: array} */
+    private function jobFormData(Request $request): array
+    {
+
+        return [
+            'customers' => User::activeUsersWithRole('customer'),
+            'employees' => User::activeUsersWithRole('employee'),
             'statuses' => JobStatus::orderBy('id')->get(['id', 'title']),
-            'routePrefix' => $isManager ? 'manager' : 'admin',
-            'sidebarLinks' => config($isManager ? 'sidebars.manager' : 'sidebars.admin'),
-        ]);
+            'sidebarLinks' => $request->user()->sidebarLinks(),
+        ];
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $customerRoleId = Role::whereRaw('LOWER(name) = ?', ['customer'])->value('id');
+        return $this->saveJob($request, new Job);
+    }
+
+    public function update(Request $request, Job $job): RedirectResponse
+    {
+        return $this->saveJob($request, $job);
+    }
+
+    private function saveJob(Request $request, Job $job): RedirectResponse
+    {
+        $creating = ! $job->exists;
+
+        $uniqueJobId = Rule::unique('jobs', 'job_id');
+        if ($job->exists) {
+            $uniqueJobId->ignore($job);
+        }
 
         $validated = $request->validate([
-            'job_id' => ['required', 'string', 'max:150', Rule::unique('jobs', 'job_id')],
-            'customer_id' => [
-                'required',
-                'integer',
-                Rule::exists('users', 'id')->where('role_id', $customerRoleId),
-            ],
+            'job_id' => ['required', 'string', 'max:150', $uniqueJobId],
+            'customer_id' => ['bail', 'required', 'integer', User::activeRoleRule('customer')],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'priority' => ['required', Rule::in(['low', 'medium', 'high'])],
@@ -98,14 +112,11 @@ class JobManagementController
             'start_date' => ['nullable', 'date'],
             'expected_completion_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'internal_notes' => ['nullable', 'string'],
-            'employee_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('users', 'id')->where('role_id', Role::whereRaw('LOWER(name) = ?', ['employee'])->value('id')),
-            ],
+            'employee_id' => ['bail', 'nullable', 'integer', User::activeRoleRule('employee')],
         ]);
 
         $employeeId = isset($validated['employee_id']) ? (int) $validated['employee_id'] : null;
+        $previousEmployeeId = $job->employee_id;
 
         if (empty($validated['status'])) {
             $defaultTitle = $employeeId !== null ? 'assigned' : 'new';
@@ -113,48 +124,45 @@ class JobManagementController
                 ?? JobStatus::value('id');
         }
 
-        $job = DB::transaction(function () use ($request, $validated, $employeeId): Job {
-            $job = Job::create([
-                'job_id' => $validated['job_id'],
-                'customer_id' => $validated['customer_id'],
-                'employee_id' => $employeeId,
-                'title' => $validated['title'],
-                'description' => $validated['description'] ?? null,
-                'priority' => $validated['priority'],
-                'status' => $validated['status'],
-                'start_date' => $validated['start_date'] ?? null,
-                'expected_completion_date' => $validated['expected_completion_date'] ?? null,
-                'internal_notes' => $validated['internal_notes'] ?? null,
-            ]);
+        $validated['employee_id'] = $employeeId;
+        $validated += [
+            'description' => null,
+            'start_date' => null,
+            'expected_completion_date' => null,
+            'internal_notes' => null,
+        ];
+
+        $action = $creating ? 'Created' : 'Updated';
+        DB::transaction(function () use ($request, $validated, $job, $creating, $action): void {
+            $job->fill($validated)->save();
 
             JobHistory::create([
                 'job_id' => $job->id,
                 'user_id' => $request->user()?->id,
-                'status_title' => $job->jobStatus?->title ?? 'New',
-                'note' => 'Job created',
+                'status_title' => $job->jobStatus?->title ?? ($creating ? 'New' : 'Updated'),
+                'note' => $creating ? 'Job created' : 'Job details updated',
             ]);
 
-            ActivityLog::create([
-                'user_id' => $request->user()?->id,
-                'action' => "Created job {$job->job_id}: {$job->title}",
-            ]);
-
-            return $job;
+            ActivityLog::record($request->user()?->id, "{$action} job {$job->job_id}: {$job->title}");
         });
 
-        return redirect()->route('jobs.page')->with('success', 'Job created successfully.');
+        $this->notifyNewAssignee($job, $previousEmployeeId);
+
+        return redirect()->route('jobs.page')->with('success', 'Job '.strtolower($action).' successfully.');
+    }
+
+    private function notifyNewAssignee(Job $job, ?int $previousEmployeeId): void
+    {
+        if ($job->employee_id !== null && $job->employee_id !== $previousEmployeeId) {
+            $job->employee?->notify(new JobAssignedNotification($job));
+        }
     }
 
     public function assign(Request $request, Job $job): RedirectResponse
     {
-        $employeeRoleId = Role::whereRaw('LOWER(name) = ?', ['employee'])->value('id');
 
         $validated = $request->validate([
-            'employee_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('users', 'id')->where('role_id', $employeeRoleId),
-            ],
+            'employee_id' => ['bail', 'nullable', 'integer', User::activeRoleRule('employee')],
         ]);
 
         $employeeId = isset($validated['employee_id']) ? (int) $validated['employee_id'] : null;
@@ -176,6 +184,8 @@ class JobManagementController
             'status_title' => $job->fresh()->jobStatus?->title,
             'note' => $note,
         ]);
+
+        $this->notifyNewAssignee($job, $previousEmployeeId);
 
         return back()->with('success', 'Job assignment updated successfully.');
     }
@@ -209,39 +219,15 @@ class JobManagementController
         return back()->with('success', 'Job status and notes updated.');
     }
 
-    private function pendingJobs(): Builder
-    {
-        return Job::where(function (Builder $query): void {
-            $query->whereNull('employee_id')
-                ->orWhereNull('status')
-                ->orWhereHas('jobStatus', function (Builder $statusQuery): void {
-                    $statusQuery->whereIn(DB::raw('LOWER(title)'), ['new', 'pending']);
-                });
-        });
-    }
-
     private function completedJobs(): Builder
     {
         return Job::whereHas('jobStatus', function (Builder $query): void {
-            $query->whereRaw('LOWER(title) = ?', ['completed']);
+            $query->whereRaw('LOWER(TRIM(title)) = ?', ['completed']);
         });
     }
 
     private function assignedJobs(): Builder
     {
-        return Job::whereNotNull('employee_id')
-            ->whereDoesntHave('jobStatus', function (Builder $query): void {
-                $query->whereRaw('LOWER(title) = ?', ['completed']);
-            });
-    }
-
-    private function activeUsersWithRole(string $roleName): Collection
-    {
-        return User::where('status', 1)
-            ->whereHas('role', function (Builder $query) use ($roleName): void {
-                $query->whereRaw('LOWER(name) = ?', [strtolower($roleName)]);
-            })
-            ->orderBy('name')
-            ->get(['id', 'name']);
+        return Job::open()->whereNotNull('employee_id');
     }
 }

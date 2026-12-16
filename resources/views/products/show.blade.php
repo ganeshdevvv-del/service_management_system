@@ -8,7 +8,7 @@
                     <form method="POST" action="{{ route('admin.products.toggle-status', $product) }}">
                         @csrf
                         @method('PATCH')
-                        <button type="submit" class="rounded-lg border px-4 py-2 text-sm hover:bg-gray-50">
+                        <button type="submit" class="cursor-pointer rounded-lg border px-4 py-2 text-sm hover:bg-gray-50">
                             Stats toggle.
                         </button>
                     </form>
@@ -53,17 +53,20 @@
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('admin.products.update-stock', $product) }}" class="mt-6 flex items-end gap-3 border-t pt-4">
-                @csrf
-                @method('PATCH')
+            <form method="GET" action="{{ route('admin.orders.create') }}" class="mt-6 flex items-end gap-3 border-t pt-4">
+                <input type="hidden" name="product_id" value="{{ $product->id }}">
                 <label class="text-sm font-medium text-gray-700">
-                    Quick Stock Update
-                    <input type="number" name="quantity" min="0" value="{{ $product->stockQuantity() }}" required class="input-field w-40">
+                    Quantity to order
+                    <input type="number" name="quantity" min="1" value="1" required class="input-field w-40">
                 </label>
                 <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
-                    Update Stock
+                    Create Purchase Order
                 </button>
             </form>
+            @error('quantity')
+                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+            <p class="mt-2 text-sm text-gray-500">Stock increases when you receive the order.</p>
         </div>
     </section>
 </x-layout>

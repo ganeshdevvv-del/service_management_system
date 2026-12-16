@@ -11,3 +11,32 @@
 .input-field {
     @apply mt-2 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200;
 }
+
+@layer base {
+    button:not(:disabled),
+    [role='button']:not(:disabled),
+    select,
+    summary {
+        cursor: pointer;
+    }
+
+    button:disabled {
+        cursor: not-allowed;
+    }
+}
+
+.page-control {
+    @apply inline-flex h-9 min-w-9 items-center justify-center rounded-lg border border-gray-200 bg-white px-2 font-medium text-gray-700 transition-colors;
+}
+
+a.page-control {
+    @apply hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600;
+}
+
+.page-control[aria-current] {
+    @apply border-blue-600 bg-blue-600 text-white;
+}
+
+.page-control[aria-disabled] {
+    @apply bg-gray-50 text-gray-400;
+}

@@ -37,7 +37,7 @@
             <table class="w-full text-left">
                 <thead class="bg-gray-50 text-sm text-gray-600">
                     <tr>
-                        <th class="p-4">Supplier &amp; Company</th>
+                        <th class="p-4">Supplier</th>
                         <th class="p-4">Contact</th>
                         <th class="p-4">Purchase Orders</th>
                         <th class="p-4">Status</th>
@@ -49,7 +49,6 @@
                         <tr class="border-t">
                             <td class="p-4">
                                 <p class="font-medium text-gray-900">{{ $supplier->name }}</p>
-                                <p class="text-xs text-gray-500">{{ $supplier->company_name ?: 'Individual Supplier' }}</p>
                             </td>
                             <td class="p-4 text-sm text-gray-600">
                                 <p>{{ $supplier->email }}</p>
@@ -58,7 +57,7 @@
                             <td class="p-4 text-sm">{{ $supplier->supplier_orders_count }} orders</td>
                             <td class="p-4">
                                 <span class="rounded-full px-3 py-1 text-xs {{ (int) $supplier->status === 1 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
-                                    {{ (int) $supplier->status === 1 ? 'Active' : 'Inactive' }}
+                                    {{ $supplier->statusLabel() }}
                                 </span>
                             </td>
                             <td class="p-4 text-right">
@@ -68,7 +67,7 @@
                                     <form method="POST" action="{{ route('suppliers.toggle-status', $supplier) }}">
                                         @csrf
                                         @method('PATCH')
-                                        <button type="submit" class="text-amber-600 hover:underline">
+                                        <button type="submit" class="cursor-pointer text-amber-600 hover:underline">
                                             {{ (int) $supplier->status === 1 ? 'Deactivate' : 'Activate' }}
                                         </button>
                                     </form>
@@ -84,6 +83,6 @@
             </table>
         </div>
 
-        {{ $suppliers->links() }}
+        {{ $suppliers->onEachSide(1)->links() }}
     </section>
 </x-layout>

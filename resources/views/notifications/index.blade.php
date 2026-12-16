@@ -40,6 +40,6 @@
             @endif
         </div>
 
-        {{ $notifications->links() }}
+        {{ $notifications->onEachSide(1)->links() }}
     </div>
 </x-layout>
