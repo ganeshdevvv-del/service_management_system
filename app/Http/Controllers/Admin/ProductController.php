@@ -1,0 +1,250 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Models\ActivityLog;
+use App\Models\Inventory;
+use App\Models\Product;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+
+class ProductController
+{
+    public function index(Request $request): View
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:150'],
+            'status' => ['nullable', Rule::in([Product::STATUS_AVAILABLE, Product::STATUS_OUT_OF_STOCK])],
+        ]);
+
+        $productsQuery = Product::with('inventory')
+            ->when($filters['search'] ?? null, function (Builder $query, string $search): void {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->where('product_name', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            })
+            ->when($filters['status'] ?? null, function (Builder $query, string $status): void {
+                $query->where('status', (int) $status);
+            });
+
+        $productsQuery->latest();
+
+        $totalProducts = Product::count();
+        $availableProducts = Product::where('status', Product::STATUS_AVAILABLE)->count();
+        $totalStockValue = DB::table('product')
+            ->join('inventory', 'product.id', '=', 'inventory.product_id')
+            ->selectRaw('COALESCE(SUM(product.price * inventory.quantity), 0) as total_value')
+            ->value('total_value');
+
+        $products = $productsQuery->paginate(10)->withQueryString();
+        $sidebarLinks = $request->user()->sidebarLinks();
+
+        return view('products.index', compact(
+            'products',
+            'totalProducts',
+            'availableProducts',
+            'totalStockValue',
+            'filters',
+            'sidebarLinks',
+        ));
+    }
+
+    /**
+     * Show the form for creating a new product.
+     */
+    public function create(Request $request): View
+    {
+        return view('products.create', [
+            'sidebarLinks' => $request->user()->sidebarLinks(),
+        ]);
+    }
+
+    /**
+     * Store a newly created product and its initial stock quantity.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validateProduct($request);
+        $quantity = (int) $data['quantity'];
+        $imagePath = $request->hasFile('image')
+            ? $request->file('image')->store('images/products', 'public')
+            : null;
+
+        $product = DB::transaction(function () use ($request, $data, $quantity, $imagePath): Product {
+            $product = Product::create([
+                'product_name' => $data['product_name'],
+                'price' => $data['price'],
+                'cost_price' => $data['cost_price'] ?? 0,
+                'description' => $data['description'] ?? null,
+                'status' => (int) $data['status'],
+                'image' => $imagePath,
+            ]);
+
+            Inventory::create([
+                'product_id' => $product->id,
+                'quantity' => $quantity,
+                'min_stock_level' => 5,
+            ]);
+
+            ActivityLog::record($request->user()?->id, "Created product {$product->product_name} (Stock: {$quantity})");
+
+            return $product;
+        });
+
+        return redirect()
+            ->route('admin.products.index')
+            ->with('success', "Product \"{$product->product_name}\" created successfully.");
+    }
+
+    /**
+     * Display details and stock controls for a single product.
+     */
+    public function show(Request $request, Product $product): View
+    {
+        $product->load('inventory')->loadCount('purchaseOrderItems');
+
+        return view('products.show', [
+            'product' => $product,
+            'sidebarLinks' => $request->user()->sidebarLinks(),
+        ]);
+    }
+
+    /**
+     * Show the form for editing an existing product.
+     */
+    public function edit(Request $request, Product $product): View
+    {
+        $product->load('inventory');
+
+        return view('products.edit', [
+            'product' => $product,
+            'sidebarLinks' => $request->user()->sidebarLinks(),
+        ]);
+    }
+
+    /**
+     * Update an existing product and its inventory quantity.
+     */
+    public function update(Request $request, Product $product): RedirectResponse
+    {
+        $data = $this->validateProduct($request, true);
+        $quantity = (int) $data['quantity'];
+        $imagePath = $this->resolveUpdatedImage($request, $product, ! empty($data['remove_image']));
+
+        DB::transaction(function () use ($request, $product, $data, $quantity, $imagePath): void {
+            $product->update([
+                'product_name' => $data['product_name'],
+                'price' => $data['price'],
+                'cost_price' => $data['cost_price'] ?? 0,
+                'description' => $data['description'] ?? null,
+                'status' => (int) $data['status'],
+                'image' => $imagePath,
+            ]);
+
+            $product->inventory()->updateOrCreate(
+                ['product_id' => $product->id],
+                ['quantity' => $quantity],
+            );
+
+            ActivityLog::record($request->user()?->id, "Updated product {$product->product_name}");
+        });
+
+        return redirect()
+            ->route('admin.products.index')
+            ->with('success', "Product \"{$product->product_name}\" updated successfully.");
+    }
+
+    /**
+     * Toggle a product between Available and Out of Stock.
+     */
+    public function toggleStatus(Request $request, Product $product): RedirectResponse
+    {
+        $newStatus = $product->isAvailable()
+            ? Product::STATUS_OUT_OF_STOCK
+            : Product::STATUS_AVAILABLE;
+
+        $product->update(['status' => $newStatus]);
+
+        return back()->with('success', "Product \"{$product->product_name}\" marked as {$product->statusLabel()}.");
+    }
+
+    /**
+     * Remove a product if it is not linked to any purchase orders.
+     */
+    public function destroy(Request $request, Product $product): RedirectResponse
+    {
+        if ($product->purchaseOrderItems()->exists()) {
+            return back()->with('error', 'Product is linked to existing purchase orders and cannot be deleted.');
+        }
+
+        $productName = $product->product_name;
+
+        DB::transaction(function () use ($request, $product, $productName): void {
+            $product->inventory()->delete();
+
+            if ($product->image) {
+                Storage::disk('public')->delete($product->image);
+            }
+
+            $product->delete();
+
+            ActivityLog::record($request->user()?->id, "Deleted product {$productName}");
+        });
+
+        return redirect()
+            ->route('admin.products.index')
+            ->with('success', "Product \"{$productName}\" deleted successfully.");
+    }
+
+    /**
+     * Validate product fields for store and update requests.
+     *
+     * @return array<string, mixed>
+     */
+    private function validateProduct(Request $request, bool $isUpdate = false): array
+    {
+        $rules = [
+            'product_name' => ['required', 'string', 'max:150'],
+            'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'cost_price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'status' => ['required', Rule::in([Product::STATUS_AVAILABLE, Product::STATUS_OUT_OF_STOCK])],
+            'quantity' => ['required', 'integer', 'min:0'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ];
+
+        if ($isUpdate) {
+            $rules['remove_image'] = ['nullable', 'boolean'];
+        }
+
+        return $request->validate($rules);
+    }
+
+    /**
+     * Store a new product image or remove the existing one when requested.
+     */
+    private function resolveUpdatedImage(Request $request, Product $product, bool $removeImage): ?string
+    {
+        if ($request->hasFile('image')) {
+            if ($product->image) {
+                Storage::disk('public')->delete($product->image);
+            }
+
+            return $request->file('image')->store('images/products', 'public');
+        }
+
+        if ($removeImage && $product->image) {
+            Storage::disk('public')->delete($product->image);
+
+            return null;
+        }
+
+        return $product->image;
+    }
+}
