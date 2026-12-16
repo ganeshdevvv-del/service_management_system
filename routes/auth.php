@@ -5,11 +5,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
 
-    // Login Page
+    //Login Page
     Route::get('/login', [LoginController::class, 'index'])
         ->name('login');
 
-    // Authenticate User
+    //Authenticate User
     Route::post('/login', [LoginController::class, 'authenticate'])
         ->name('login.submit');
 

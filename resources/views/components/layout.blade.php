@@ -1,4 +1,3 @@
-
 @props([
     'title' => 'Service Management System',
     'sidebarLinks' => [],
