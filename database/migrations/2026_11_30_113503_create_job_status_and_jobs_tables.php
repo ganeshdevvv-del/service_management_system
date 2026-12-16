@@ -42,6 +42,10 @@ return new class extends Migration
                 ->constrained('job_status')
                 ->nullOnDelete();
 
+            $table->date('start_date')->nullable();
+            $table->date('expected_completion_date')->nullable();
+            $table->text('internal_notes')->nullable();
+
             $table->timestamps();
         });
     }

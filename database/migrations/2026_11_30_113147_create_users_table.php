@@ -15,10 +15,16 @@ return new class extends Migration
 
             $table->string('name', 150);
             $table->string('email', 150)->unique();
+            $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->rememberToken();
             $table->string('phone', 20)->nullable();
             $table->text('address')->nullable();
             $table->string('gender', 20)->nullable();
+            $table->string('department', 150)->nullable();
+            $table->string('designation', 150)->nullable();
+            $table->string('company_name', 150)->nullable();
+            $table->text('notes')->nullable();
 
             // 1 = Active, 2 = Inactive, 3 = Deleted
             $table->tinyInteger('status')->default(1);

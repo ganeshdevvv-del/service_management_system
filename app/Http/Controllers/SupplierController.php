@@ -146,9 +146,6 @@ class SupplierController
         return back()->with('success', 'Supplier status updated.');
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
     private function sidebarLinks(Request $request): array
     {
         $role = strtolower(trim($request->user()?->role?->name ?? 'admin'));

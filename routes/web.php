@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Route;
 // ROOT
 Route::redirect('/', '/login');
 
-//Auth group router
+// Auth group router
 Route::middleware('auth')->group(function (): void {
 
     Route::post('/logout', [LogoutController::class, 'logout'])->name('logout');
@@ -34,6 +34,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
 
     Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->name('notifications.read-all');
 
     Route::middleware('role:admin,manager')->group(function (): void {
 

@@ -34,21 +34,6 @@
                 @error('address') <span class="text-red-600">{{ $message }}</span> @enderror
             </label>
 
-            <label>Department
-                <input type="text" name="department" value="{{ old('department', $user->department ?? '') }}" class="input-field">
-                @error('department') <span class="text-red-600">{{ $message }}</span> @enderror
-            </label>
-
-            <label>Designation
-                <input type="text" name="designation" value="{{ old('designation', $user->designation ?? '') }}" class="input-field">
-                @error('designation') <span class="text-red-600">{{ $message }}</span> @enderror
-            </label>
-
-            <label>Company Name
-                <input type="text" name="company_name" value="{{ old('company_name', $user->company_name ?? '') }}" class="input-field">
-                @error('company_name') <span class="text-red-600">{{ $message }}</span> @enderror
-            </label>
-
             <label class="sm:col-span-2">Notes
                 <textarea name="notes" rows="2" class="input-field">{{ old('notes', $user->notes ?? '') }}</textarea>
                 @error('notes') <span class="text-red-600">{{ $message }}</span> @enderror

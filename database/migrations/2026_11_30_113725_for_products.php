@@ -14,7 +14,9 @@ return new class extends Migration
             $table->id();
 
             $table->string('product_name', 150);
+            $table->string('sku', 100)->nullable()->unique();
             $table->decimal('price', 10, 2);
+            $table->decimal('cost_price', 10, 2)->default(0);
             $table->text('description')->nullable();
 
             // 1 = Available, 2 = Out of Stock
@@ -29,15 +31,21 @@ return new class extends Migration
         Schema::create('purchase_order', function (Blueprint $table) {
             $table->id();
 
+            $table->string('po_number', 100)->nullable()->unique();
+
             // Supplier is a user
             $table->foreignId('supplier_id')
                 ->constrained('users')
                 ->restrictOnDelete();
 
+            $table->string('status', 50)->default('draft');
+
             // 1 = Paid, 2 = Not Paid
             $table->tinyInteger('payment_status')->default(2);
 
             $table->decimal('total_amount', 10, 2)->default(0);
+            $table->date('order_date')->nullable();
+            $table->text('notes')->nullable();
 
             $table->timestamps();
         });
@@ -56,6 +64,7 @@ return new class extends Migration
 
             $table->decimal('current_price', 10, 2);
             $table->unsignedInteger('quantity');
+            $table->unsignedInteger('received_quantity')->default(0);
 
             $table->timestamps();
         });

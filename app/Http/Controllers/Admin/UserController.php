@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Mail\WelcomeEmail;
 use App\Models\ActivityLog;
 use App\Models\Role;
 use App\Models\User;
@@ -12,7 +11,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -108,12 +106,6 @@ class UserController
         }
 
         $user = User::create($data);
-
-        try {
-            Mail::to($user->email)->send(new WelcomeEmail($user));
-        } catch (\Throwable) {
-            // Do not crash if local mail server is not configured.
-        }
 
         ActivityLog::create([
             'user_id' => $request->user()?->id,

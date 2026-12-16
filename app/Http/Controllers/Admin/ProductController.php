@@ -15,9 +15,6 @@ use Illuminate\Validation\Rule;
 
 class ProductController
 {
-    /**
-     * Display the product dashboard with summary metrics, filters, and product list.
-     */
     public function index(Request $request): View
     {
         $filters = $request->validate([

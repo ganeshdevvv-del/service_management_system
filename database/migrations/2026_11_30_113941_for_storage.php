@@ -18,6 +18,7 @@ return new class extends Migration
                     ->restrictOnDelete();
 
                 $table->unsignedInteger('quantity')->default(0);
+                $table->unsignedInteger('min_stock_level')->default(5);
 
                 $table->timestamps();
             });

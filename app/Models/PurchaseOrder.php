@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Database\Factories\PurchaseOrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['po_number', 'supplier_id', 'status', 'payment_status', 'total_amount', 'order_date', 'notes'])]
 class PurchaseOrder extends Model
 {
+    /** @use HasFactory<PurchaseOrderFactory> */
+    use HasFactory;
+
     public const array STATUS_LABELS = [
         'draft' => 'Draft',
         'sent' => 'Sent',

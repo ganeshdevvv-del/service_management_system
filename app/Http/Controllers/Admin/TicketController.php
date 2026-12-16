@@ -18,9 +18,6 @@ use Illuminate\Validation\Rule;
 
 class TicketController
 {
-    /**
-     * List all customer ticket requests for admins and managers.
-     */
     public function index(Request $request): View
     {
         $validated = $request->validate([

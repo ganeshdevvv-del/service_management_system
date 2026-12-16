@@ -2,20 +2,20 @@
 
 namespace App\Models;
 
+use Database\Factories\InventoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['product_id', 'quantity', 'min_stock_level'])]
 class Inventory extends Model
 {
+    /** @use HasFactory<InventoryFactory> */
+    use HasFactory;
+
     protected $table = 'inventory';
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
@@ -24,9 +24,6 @@ class Inventory extends Model
         ];
     }
 
-    /**
-     * Get the product associated with this inventory record.
-     */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'product_id');

@@ -21,7 +21,7 @@
                     <p class="mt-2 text-sm text-gray-500">{{ $description }}</p>
                     <a href="{{ route($route) }}"
                        class="mt-4 inline-flex rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700">
-                        Download Excel
+                        Expot to Excel
                     </a>
                 </div>
             @endforeach

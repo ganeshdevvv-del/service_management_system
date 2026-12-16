@@ -8,15 +8,12 @@ use App\Models\JobHistory;
 use App\Models\JobStatus;
 use App\Models\Role;
 use App\Models\User;
-use App\Notifications\JobAssignedNotification;
-use App\Notifications\JobCompletedNotification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 class JobManagementController
@@ -145,8 +142,6 @@ class JobManagementController
             return $job;
         });
 
-        $this->notifyAssignedEmployees($job, $employeeId === null ? [] : [$employeeId]);
-
         return redirect()->route('jobs.page')->with('success', 'Job created successfully.');
     }
 
@@ -182,10 +177,6 @@ class JobManagementController
             'note' => $note,
         ]);
 
-        if ($employeeId !== null && $employeeId !== $previousEmployeeId) {
-            $this->notifyAssignedEmployees($job, [$employeeId]);
-        }
-
         return back()->with('success', 'Job assignment updated successfully.');
     }
 
@@ -215,66 +206,9 @@ class JobManagementController
             'note' => $note,
         ]);
 
-        if (strtolower($status->title) === 'completed') {
-            $this->notifyManagersCompleted($job, $request->user()?->name ?? 'System');
-        }
-
         return back()->with('success', 'Job status and notes updated.');
     }
 
-    /**
-     * @param  list<int>  $employeeIds
-     */
-    private function notifyAssignedEmployees(Job $job, array $employeeIds): void
-    {
-        if ($employeeIds === []) {
-            return;
-        }
-
-        $employees = User::whereIn('id', $employeeIds)->get();
-        foreach ($employees as $employee) {
-            $employee->notify(new JobAssignedNotification($job));
-
-            try {
-                Mail::raw(
-                    "Hello {$employee->name}, you have been assigned to job {$job->job_id}: {$job->title}.",
-                    function ($message) use ($employee, $job): void {
-                        $message->to($employee->email)->subject("Job Assigned: {$job->job_id}");
-                    }
-                );
-            } catch (\Throwable) {
-                // Keep app working even if mail server is unavailable locally.
-            }
-        }
-    }
-
-    private function notifyManagersCompleted(Job $job, string $completedBy): void
-    {
-        $managers = User::where('status', 1)
-            ->whereHas('role', function (Builder $q): void {
-                $q->whereIn(DB::raw('LOWER(name)'), ['admin', 'manager']);
-            })
-            ->get();
-
-        foreach ($managers as $manager) {
-            $manager->notify(new JobCompletedNotification($job, $completedBy));
-
-            try {
-                Mail::raw(
-                    "Job {$job->job_id} ({$job->title}) was marked completed by {$completedBy}.",
-                    function ($message) use ($manager, $job): void {
-                        $message->to($manager->email)->subject("Job Completed: {$job->job_id}");
-                    }
-                );
-            } catch (\Throwable) {
-                // Ignore mail transport errors in local environment.
-            }
-        }
-    }
-
-    /**
-     * @return Builder<Job>
-     */
     private function pendingJobs(): Builder
     {
         return Job::where(function (Builder $query): void {
@@ -286,9 +220,6 @@ class JobManagementController
         });
     }
 
-    /**
-     * @return Builder<Job>
-     */
     private function completedJobs(): Builder
     {
         return Job::whereHas('jobStatus', function (Builder $query): void {
@@ -296,9 +227,6 @@ class JobManagementController
         });
     }
 
-    /**
-     * @return Builder<Job>
-     */
     private function assignedJobs(): Builder
     {
         return Job::whereNotNull('employee_id')
@@ -307,9 +235,6 @@ class JobManagementController
             });
     }
 
-    /**
-     * @return Collection<int, User>
-     */
     private function activeUsersWithRole(string $roleName): Collection
     {
         return User::where('status', 1)

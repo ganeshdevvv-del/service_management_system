@@ -90,8 +90,12 @@ class EmployeeDashboardController
         }
 
         $employeeId = $request->user()->id;
+        $assignedStatusId = JobStatus::whereRaw('LOWER(title) = ?', ['assigned'])->value('id');
 
-        $job->update(['employee_id' => $employeeId]);
+        $job->update(array_filter([
+            'employee_id' => $employeeId,
+            'status' => $assignedStatusId,
+        ]));
 
         JobHistory::create([
             'job_id' => $job->id,

@@ -53,6 +53,34 @@
                             <p class="text-sm text-gray-500">{{ $job->job_id }} - {{ $job->customer ? $job->customer->name : 'Unknown customer' }}</p>
                             <p class="text-sm mt-2">Status: {{ $job->jobStatus ? $job->jobStatus->title : 'Pending' }}</p>
                             <p class="text-sm">Priority: {{ ucfirst($job->priority) }}</p>
+                            <form method="POST" action="{{ route('employee.jobs.status', $job) }}" class="mt-4 space-y-3">
+                                @csrf
+                                @method('PATCH')
+                                <div>
+                                    <label for="status-{{ $job->id }}" class="block text-sm font-medium mb-1">Update status</label>
+                                    <select id="status-{{ $job->id }}" name="status" class="w-full border rounded-lg px-3 py-2" required>
+                                        @foreach ($statuses as $status)
+                                            <option value="{{ $status->id }}" {{ $job->status == $status->id ? 'selected' : '' }}>
+                                                {{ $status->title }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="note-{{ $job->id }}" class="block text-sm font-medium mb-1">Work note</label>
+                                    <textarea id="note-{{ $job->id }}" name="note" rows="2"
+                                              maxlength="1000" class="w-full border rounded-lg px-3 py-2"
+                                              placeholder="Optional update note"></textarea>
+                                </div>
+                                <div class="flex gap-2">
+                                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg">Update Status</button>
+                                </div>
+                            </form>
+                            <form method="POST" action="{{ route('employee.jobs.unassign', $job) }}" class="mt-2">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-red-600 text-sm">Remove assignment</button>
+                            </form>
                         </div>
                     @endforeach
                 @else

@@ -8,11 +8,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class JobMiddleware
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  Closure(Request): (Response)  $next
-     */
     public function handle(Request $request, Closure $next): Response
     {
         $userRole = strtolower(trim($request->user()?->role?->name ?? ''));

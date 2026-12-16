@@ -152,10 +152,6 @@ class OrderController
             abort_if($order->supplier_id !== $user->id || $order->status === 'draft', 403);
         }
 
-        if ($order->status === 'draft') {
-            return redirect()->route('admin.orders.review', $order);
-        }
-
         $order->load(['supplier', 'items.product']);
 
         return view('orders.show', [

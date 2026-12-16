@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Database\Factories\JobFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -21,6 +23,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Job extends Model
 {
+    /** @use HasFactory<JobFactory> */
+    use HasFactory;
+
     protected function casts(): array
     {
         return [
@@ -49,9 +54,6 @@ class Job extends Model
         return $this->hasMany(JobHistory::class, 'job_id')->latest();
     }
 
-    /**
-     * Generate a unique job identifier like JOB-1042.
-     */
     public static function generateJobId(): string
     {
         do {
