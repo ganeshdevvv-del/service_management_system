@@ -47,6 +47,7 @@
                         <th class="p-3">Status</th>
                         <th class="p-3">Priority</th>
                         <th class="p-3">Employee</th>
+                        <th class="p-3">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -76,11 +77,14 @@
                                         No employees available
                                     @endif
                                 </td>
+                                <td class="p-3">
+                                    <a href="{{ route('jobs.edit', $job) }}" class="text-blue-600 hover:underline">Edit</a>
+                                </td>
                             </tr>
                         @endforeach
                     @else
                         <tr>
-                            <td colspan="5" class="p-4">No jobs found.</td>
+                            <td colspan="6" class="p-4">No jobs found.</td>
                         </tr>
                     @endif
                 </tbody>
