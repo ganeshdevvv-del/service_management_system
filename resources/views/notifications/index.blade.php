@@ -2,7 +2,7 @@
 <x-layout title="Notifications" :sidebar-links="$sidebarLinks">
     <div class="max-w-3xl mx-auto space-y-4">
         <h2 class="text-2xl font-semibold">Notifications</h2>
-        <p class="text-sm text-gray-500">Your job alerts and updates.</p>
+        <p class="text-sm text-gray-500">Your latest alerts and updates.</p>
 
         <form method="POST" action="{{ route('notifications.read-all') }}">
             @csrf

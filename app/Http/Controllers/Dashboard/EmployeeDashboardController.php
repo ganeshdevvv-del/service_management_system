@@ -6,6 +6,7 @@ use App\Mail\JobCompletedEmail;
 use App\Models\Job;
 use App\Models\JobStatus;
 use App\Models\User;
+use App\Notifications\AdminAlert;
 use App\Notifications\JobCompletedNotification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -104,6 +105,7 @@ class EmployeeDashboardController
             ]));
 
             $availableJob->recordHistory($employee, 'Job claimed by '.$employee->name);
+            AdminAlert::sendAfterCommit('Job Claimed', "{$employee->name} claimed job {$availableJob->job_id} ({$availableJob->title}).", route('jobs.page'));
         });
 
         return redirect()->route('employee.jobs.index')
@@ -122,6 +124,7 @@ class EmployeeDashboardController
             $ownedJob->update(['employee_id' => null]);
 
             $ownedJob->recordHistory($employee, $employee->name.' removed themselves from this job');
+            AdminAlert::sendAfterCommit('Job Released', "{$employee->name} released job {$ownedJob->job_id} ({$ownedJob->title}).", route('jobs.page'));
         });
 
         return redirect()->route('employee.jobs.index')

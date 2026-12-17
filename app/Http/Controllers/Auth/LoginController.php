@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 
 class LoginController
 {
@@ -20,12 +21,21 @@ class LoginController
     {
         $validated = $request->validate([
             'email' => 'required|email',
-            'password' => 'required',
+            'password' => 'required|string',
         ]);
+
+        $key = 'login:'.hash('sha256', strtolower($validated['email']).'|'.$request->ip());
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return back()->withErrors([
+                'email' => 'Too many login attempts. Try again in '.RateLimiter::availableIn($key).' seconds.',
+            ])->onlyInput('email');
+        }
 
         $user = User::where('email', $validated['email'])->first();
 
         if (! $user || (int) $user->status !== 1) {
+            RateLimiter::hit($key, 60);
+
             return back()->withErrors([
                 'email' => 'Invalid email or password.',
             ])->onlyInput('email');
@@ -46,6 +56,8 @@ class LoginController
         }
 
         if (! $isValid) {
+            RateLimiter::hit($key, 60);
+
             return back()->withErrors([
                 'email' => 'Invalid email or password.',
             ])->onlyInput('email');
@@ -59,6 +71,7 @@ class LoginController
             ])->onlyInput('email');
         }
 
+        RateLimiter::clear($key);
         Auth::login($user);
         $request->session()->regenerate();
 

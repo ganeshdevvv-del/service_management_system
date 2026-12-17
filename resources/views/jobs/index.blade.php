@@ -1,96 +1,106 @@
-
 <x-layout title="Jobs" :sidebar-links="$sidebarLinks">
-    <div class="space-y-4">
-        <header class="flex flex-wrap items-center justify-between gap-4">
-            <div>
-                <h2 class="text-2xl font-semibold">Jobs</h2>
-                <p class="text-gray-500">Create jobs and assign employees.</p>
-            </div>
-            <a href="{{ route('jobs.create-page') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700">
-                Create Job
+    @php
+        $scope = $showingPending ? 'pending' : ($showingAssigned ? 'assigned' : ($showingCompleted ? 'completed' : ''));
+        $tabs = ['' => 'All Jobs', 'pending' => "Pending ($pendingCount)", 'assigned' => "Assigned ($assignedCount)", 'completed' => "Completed ($completedCount)"];
+    @endphp
+    <div class="mx-auto max-w-7xl space-y-5">
+        <header class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-2xl font-semibold tracking-tight">Job management</h2>
+            <a href="{{ route('jobs.create-page') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
+                <span aria-hidden="true" class="text-xl leading-none">+</span> Create Job
             </a>
         </header>
 
         @if (session('success'))
-            <p class="text-green-600">{{ session('success') }}</p>
+            <p role="status" class="rounded-lg bg-green-50 p-3 text-green-800">{{ session('success') }}</p>
         @endif
-
         @if ($errors->any())
-            <p class="text-red-600">{{ $errors->first() }}</p>
+            <p role="alert" class="rounded-lg bg-red-50 p-3 text-red-800">{{ $errors->first() }}</p>
         @endif
 
-        <div class="flex flex-wrap gap-3 border-b">
-            <a href="{{ route('jobs.page') }}"
-                @class(['border-b-2 border-blue-600 px-3 py-2 text-blue-600' => ! $showingPending && ! $showingAssigned && ! $showingCompleted, 'px-3 py-2 text-gray-600 hover:text-blue-600' => $showingPending || $showingAssigned || $showingCompleted])>
-                All Jobs
-            </a>
-            <a href="{{ route('jobs.page', ['pending' => 1]) }}"
-                @class(['border-b-2 border-blue-600 px-3 py-2 text-blue-600' => $showingPending, 'px-3 py-2 text-gray-600 hover:text-blue-600' => ! $showingPending])>
-                Pending ({{ $pendingCount }})
-            </a>
-            <a href="{{ route('jobs.page', ['assigned' => 1]) }}"
-                @class(['border-b-2 border-blue-600 px-3 py-2 text-blue-600' => $showingAssigned, 'px-3 py-2 text-gray-600 hover:text-blue-600' => ! $showingAssigned])>
-                Assigned ({{ $assignedCount }})
-            </a>
-            <a href="{{ route('jobs.page', ['completed' => 1]) }}"
-                @class(['border-b-2 border-blue-600 px-3 py-2 text-blue-600' => $showingCompleted, 'px-3 py-2 text-gray-600 hover:text-blue-600' => ! $showingCompleted])>
-                Completed ({{ $completedCount }})
-            </a>
-        </div>
-
-        <div class="bg-white border rounded-lg overflow-x-auto">
-            <table class="w-full text-center">
-                <thead class="bg-gray-100">
-                    <tr>
-                        <th class="p-3">Job</th>
-                        <th class="p-3">Customer</th>
-                        <th class="p-3">Status</th>
-                        <th class="p-3">Priority</th>
-                        <th class="p-3">Employee</th>
-                        <th class="p-3">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if ($jobs->count() > 0)
-                        @foreach ($jobs as $job)
-                            <tr class="border-t">
-                                <td class="p-3">{{ $job->title }} ({{ $job->job_id }})</td>
-                                <td class="p-3">{{ $job->customer ? $job->customer->name : 'Unknown' }}</td>
-                                <td class="p-3">{{ $job->jobStatus ? $job->jobStatus->title : 'Pending' }}</td>
-                                <td class="p-3">{{ $job->priority }}</td>
-                                <td class="p-3">
-                                    @if ($employees->count() > 0)
-                                        <form method="POST" action="{{ route('jobs.assign', $job) }}">
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white text-sm shadow-sm">
+            <nav aria-label="Job status" class="flex flex-wrap gap-x-6 border-b border-slate-200 px-5">
+                @foreach ($tabs as $key => $label)
+                    <a href="{{ route('jobs.page', ($key ? [$key => 1] : []) + request()->only('search', 'employee_id')) }}"
+                       @if ($scope === $key) aria-current="page" @endif
+                       class="border-b-2 py-4 font-semibold {{ $scope === $key ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-blue-700' }}">
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </nav>
+            <form action="{{ route('jobs.page') }}" method="GET" class="flex flex-wrap items-center gap-3 p-5">
+                @if ($scope)
+                    <input type="hidden" name="{{ $scope }}" value="1">
+                @endif
+                <label class="relative min-w-44 flex-1">
+                    <svg aria-hidden="true" class="absolute top-3 left-3 size-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+                    </svg>
+                    <input type="search" name="search" aria-label="Search by job ID or title" placeholder="Search by job ID or title"
+                           value="{{ request('search') }}" class="h-10 w-full rounded-lg border border-slate-300 pr-3 pl-9">
+                </label>
+                <select name="employee_id" aria-label="Filter by employee" class="h-10 max-w-52 rounded-lg border border-slate-300 px-3">
+                    <option value="">All employees</option>
+                    @foreach ($employees as $employee)
+                        <option value="{{ $employee->id }}" @selected(request('employee_id') == $employee->id)>{{ $employee->name }}</option>
+                    @endforeach
+                </select>
+                <button class="h-10 rounded-lg bg-slate-800 px-4 font-medium text-white hover:bg-slate-700">Filter</button>
+                @if (request()->filled('search') || request()->filled('employee_id'))
+                    <a class="text-blue-700 hover:underline" href="{{ route('jobs.page', $scope ? [$scope => 1] : []) }}">Clear</a>
+                @endif
+            </form>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm" aria-label="Jobs">
+                    <thead class="border-y border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-600 uppercase">
+                        <tr>
+                            <th scope="col" class="px-4 py-3">Job</th>
+                            <th scope="col" class="px-4 py-3">Customer</th>
+                            <th scope="col" class="px-4 py-3">Status</th>
+                            <th scope="col" class="px-4 py-3">Priority</th>
+                            <th scope="col" class="px-4 py-3">Employee</th>
+                            <th scope="col" class="px-4 py-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse ($jobs as $job)
+                            <tr class="hover:bg-slate-50">
+                                <th scope="row" class="min-w-44 px-4 py-4 font-semibold wrap-anywhere text-slate-900">
+                                    {{ $job->title }}
+                                    <span class="mt-1 block font-mono text-xs font-normal text-slate-500">{{ $job->job_id }}</span>
+                                </th>
+                                <td class="min-w-32 px-4 py-4 wrap-anywhere">{{ $job->customer?->name ?? 'Unknown customer' }}</td>
+                                <x-job-badges :status="$job->jobStatus?->title ?? 'Pending'" :priority="$job->priority" />
+                                <td class="px-4 py-4">
+                                    @if ($employees->isNotEmpty())
+                                        <form method="POST" action="{{ route('jobs.assign', $job) }}" class="flex w-56 gap-2">
                                             @csrf
                                             @method('PATCH')
-                                            <select name="employee_id" class="border rounded p-2">
+                                            <select name="employee_id" aria-label="Employee for {{ $job->job_id }}" class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-2">
                                                 <option value="">Unassigned</option>
                                                 @foreach ($employees as $employee)
-                                                    <option value="{{ $employee->id }}" {{ $job->employee_id == $employee->id ? 'selected' : '' }}>
-                                                        {{ $employee->name }}
-                                                    </option>
+                                                    <option value="{{ $employee->id }}" @selected($job->employee_id == $employee->id)>{{ $employee->name }}</option>
                                                 @endforeach
                                             </select>
-                                            <button type="submit" class="border rounded p-2">Save</button>
+                                            <button class="rounded-lg bg-blue-50 px-3 font-semibold text-blue-700 hover:bg-blue-100">Save</button>
                                         </form>
                                     @else
-                                        No employees available
+                                        <p>No employees available</p>
                                     @endif
                                 </td>
-                                <td class="p-3">
-                                    <a href="{{ route('jobs.edit', $job) }}" class="text-blue-600 hover:underline">Edit</a>
+                                <td class="px-4 py-4">
+                                    <a href="{{ route('jobs.edit', $job) }}" class="font-medium text-blue-700 hover:underline">Edit<span class="sr-only"> {{ $job->job_id }}</span></a>
                                 </td>
                             </tr>
-                        @endforeach
-                    @else
-                        <tr>
-                            <td colspan="6" class="p-4">No jobs found.</td>
-                        </tr>
-                    @endif
-                </tbody>
-            </table>
-        </div>
-
+                        @empty
+                            <tr>
+                                <td colspan="6" class="py-14 text-center text-slate-500">No jobs found.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
         {{ $jobs->onEachSide(1)->links() }}
     </div>
 </x-layout>

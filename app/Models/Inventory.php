@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\AdminAlert;
 use Database\Factories\InventoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,6 +16,31 @@ class Inventory extends Model
     use HasFactory;
 
     protected $table = 'inventory';
+
+    protected static function booted(): void
+    {
+        static::saved(function (self $inventory): void {
+            if (! $inventory->isLowStock()) {
+                return;
+            }
+
+            $previousQuantity = $inventory->getOriginal('quantity');
+            $previousMinimum = $inventory->getOriginal('min_stock_level') ?? 5;
+            $outOfStock = $inventory->quantity === 0;
+            if ($previousQuantity !== null && $previousQuantity <= $previousMinimum
+                && (! $outOfStock || $previousQuantity === 0)) {
+                return;
+            }
+
+            $name = $inventory->product->product_name;
+            $minimum = $inventory->min_stock_level ?? 5;
+            AdminAlert::sendAfterCommit(
+                $outOfStock ? 'Out of Stock' : 'Low Stock',
+                "{$name} has {$inventory->quantity} units left (minimum {$minimum}).",
+                route('admin.inventory.index', ['low_stock' => 1]),
+            );
+        });
+    }
 
     protected function casts(): array
     {

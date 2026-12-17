@@ -18,6 +18,8 @@ class EmployeeJobLifecycleTest extends TestCase
 
     public function test_available_list_count_and_direct_claim_exclude_closed_jobs(): void
     {
+        $admin = User::factory()->admin()->create();
+        $inactive = User::factory()->admin()->create(['status' => 0]);
         $employee = User::factory()->employee()->create();
         $open = Job::factory()->create();
         $completed = Job::factory()->completed()->create(['employee_id' => null]);
@@ -37,6 +39,9 @@ class EmployeeJobLifecycleTest extends TestCase
         $this->assertSame($employee->id, $open->refresh()->employee_id);
         $this->delete(route('employee.jobs.unassign', $open))->assertSessionHas('success');
         $this->assertNull($open->refresh()->employee_id);
+        $this->assertEqualsCanonicalizing(['Job Claimed', 'Job Released'], $admin->notifications->pluck('data.title')->all());
+        $this->assertCount(0, $inactive->notifications);
+        $this->assertCount(0, $employee->notifications);
     }
 
     public function test_both_tabs_paginate_only_matching_jobs_and_keep_filters(): void

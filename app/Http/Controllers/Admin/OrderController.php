@@ -7,11 +7,13 @@ use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\User;
+use App\Notifications\AdminAlert;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class OrderController
@@ -277,6 +279,7 @@ class OrderController
                 return back()->withErrors(['receipt_status' => 'These quantities complete the order. Select Fully Received to confirm.']);
             }
 
+            $receivedProducts = [];
             foreach ($items->sortBy('product_id') as $item) {
                 if (! isset($receipts[$item->id])) {
                     continue;
@@ -287,14 +290,28 @@ class OrderController
 
                 // The product lock serializes first receipts when no inventory row exists yet.
                 $product = Product::lockForUpdate()->findOrFail($item->product_id);
-                $inventory = $product->inventory()->lockForUpdate()->first()
-                    ?? $product->inventory()->create(['quantity' => 0]);
-
-                $inventory->increment('quantity', $quantity);
+                $description = "{$product->product_name} × {$quantity}";
+                if (! $allReceived && $item->remainingToReceive() === 0) {
+                    $description .= ' (fully received)';
+                }
+                $receivedProducts[] = $description;
+                $inventory = $product->inventory()->lockForUpdate()->first();
+                if ($inventory) {
+                    $inventory->increment('quantity', $quantity);
+                } else {
+                    $product->inventory()->create(['quantity' => $quantity]);
+                }
                 $product->update(['status' => Product::STATUS_AVAILABLE]);
             }
 
             $lockedOrder->update(['status' => $allReceived ? 'received' : 'partially_received']);
+
+            $title = $allReceived ? 'Products Fully Received' : 'Products Partially Received';
+            AdminAlert::sendAfterCommit(
+                $title,
+                "{$lockedOrder->po_number} — {$title}. ".Str::limit(implode(', ', $receivedProducts), 350),
+                route('admin.orders.show', $lockedOrder),
+            );
 
             return redirect()->route('admin.orders.show', $lockedOrder)
                 ->with('success', 'Purchased products received and inventory updated.');

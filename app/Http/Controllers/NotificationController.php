@@ -25,14 +25,12 @@ class NotificationController
         $notification = $request->user()->notifications()->where('id', $id)->firstOrFail();
         $notification->markAsRead();
 
-        $url = $notification->data['url'] ?? null;
-
-        return $url ? redirect($url) : back()->with('success', 'Notification marked as read.');
+        return back()->with('success', 'Notification marked as read.');
     }
 
     public function markAllRead(Request $request): RedirectResponse
     {
-        $request->user()->unreadNotifications->markAsRead();
+        $request->user()->unreadNotifications()->update(['read_at' => now()]);
 
         return back()->with('success', 'All notifications marked as read.');
     }

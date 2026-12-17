@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\JobMiddleware;
 use App\Http\Middleware\ResetSessionAfterServerRestart;
 use App\Http\Middleware\RoleMiddleware;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             ResetSessionAfterServerRestart::class,
+            EnsureActiveAccount::class,
         ]);
 
         $middleware->redirectUsersTo(function (Request $request): string {

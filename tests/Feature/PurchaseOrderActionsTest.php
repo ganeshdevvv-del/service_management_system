@@ -114,7 +114,8 @@ class PurchaseOrderActionsTest extends TestCase
             'quantity' => 10,
         ]);
         $url = route('admin.orders.receive', $order);
-        $this->actingAs(User::factory()->admin()->create())->get(route('admin.orders.show', $order))
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->get(route('admin.orders.show', $order))
             ->assertOk()->assertSeeInOrder(['Payment Status', 'Update Payment', 'Order Status', 'Update Status'])
             ->assertSee('name="receipt_status" form="receive-stock"', false);
 
@@ -131,6 +132,7 @@ class PurchaseOrderActionsTest extends TestCase
         $this->assertSame('received', $order->refresh()->status);
         $this->assertSame(PurchaseOrder::PAYMENT_PAID, $order->payment_status);
         $this->assertSame(10, $item->refresh()->received_quantity);
+        $this->assertEqualsCanonicalizing(['Products Partially Received', 'Products Fully Received'], $admin->notifications->pluck('data.title')->all());
         $this->assertSame(60, $product->refresh()->stockQuantity());
     }
 }
